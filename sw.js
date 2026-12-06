@@ -1,5 +1,5 @@
-// Emir's Way – offline önbellek (sürüm 9702266d)
-const VERSION='emirsway-en-9702266d';
+// Emir's Way – offline önbellek (sürüm 69acfc3b)
+const VERSION='emirsway-en-69acfc3b';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});

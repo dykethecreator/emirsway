@@ -3861,6 +3861,729 @@ applyLook();checkFreeze();
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=()=>{loadVoices();if(TAB==='me'&&!L&&!STORY)render();};}
 render();scrollCur();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&TOP){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+
+/* ---- call.js ---- */
+/* ===================== Görüntülü konuşma (senaryolu) + yapay zekâ komutu =====================
+   Veri: C({u,who,av,pitch,t,tr,role,goal,lines}) — dil ayarları CALL_CFG'de (veri dosyasında).
+   lines satırları:
+     metin | çeviri        karakter söyler, cevap beklemez
+     ? soru | çeviri       karakter sorar, cevap bekler
+     = a, b, c             (isteğe bağlı) kısa da olsa kabul edilecek ifadeler
+     ~ örnek | çeviri      örnek cevap (ipucu ve özet)
+     + tepki | çeviri      doğru cevaptan sonra karakterin tepkisi */
+const CALLS=[];
+function C(o){
+  const turns=[];let cur=null;
+  o.lines.trim().split('\n').map(s=>s.trim()).filter(Boolean).forEach(s=>{
+    const m=/^([?=~+])\s*(.*)$/.exec(s);const tag=m?m[1]:'';const body=m?m[2]:s;
+    const [a,b]=body.split('|').map(x=>(x||'').trim());
+    if(tag==='?'){cur={q:a,tr:b||'',kw:null,sample:'',str:'',ok:'',oktr:''};turns.push({t:'ask',x:cur});}
+    else if(tag==='='){if(cur)cur.kw=body.split(',').map(x=>x.trim()).filter(Boolean);}
+    else if(tag==='~'){if(cur){cur.sample=a;cur.str=b||'';}}
+    else if(tag==='+'){if(cur){cur.ok=a;cur.oktr=b||'';}}
+    else turns.push({t:'say',x:{q:a,tr:b||''}});
+  });
+  o.turns=turns;o.nq=turns.filter(t=>t.t==='ask').length;CALLS.push(o);
+}
+let CALL=null,CALLH=false;
+const callById=u=>CALLS.find(c=>c.u===u);
+const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+
+(function(){const st=document.createElement('style');st.textContent=`
+.vcall{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 28%,#2d3d5c,#0d131f 72%);color:#fff;display:flex;flex-direction:column}
+.vtop{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}
+.vtop>div{flex:1;text-align:center;line-height:1.25}.vtop small{display:block;opacity:.7;font-weight:800;font-variant-numeric:tabular-nums}
+.vx{background:rgba(255,255,255,.13);border:0;color:#fff;width:42px;height:42px;border-radius:50%;font-size:18px;cursor:pointer;flex:none}
+.vstage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 18px;min-height:0;overflow:auto}
+.vav{width:148px;height:148px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:90px;position:relative;flex:none}
+.vav::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:4px solid #58cc02;opacity:0}
+.vav.talk span{animation:vtalk .32s ease-in-out infinite alternate}.vav.talk::after{animation:vring 1.2s ease-out infinite}
+@keyframes vtalk{from{transform:scale(1)}to{transform:scale(1.07) translateY(-3px)}}
+@keyframes vring{0%{opacity:.85;transform:scale(.95)}100%{opacity:0;transform:scale(1.28)}}
+.vname{font-weight:900;margin:12px 0 8px;opacity:.85}
+.vsub{background:rgba(0,0,0,.35);border-radius:16px;padding:12px 16px;max-width:540px;width:100%;text-align:center;font-size:19px;font-weight:700;line-height:1.38;min-height:52px}
+.vsub .gw{border-bottom:2px dotted rgba(255,255,255,.45)}
+.vtr{font-size:14px;opacity:.72;margin-top:6px;font-weight:600}.vtr.hide{display:none}
+.vself{position:absolute;right:14px;top:calc(66px + env(safe-area-inset-top));width:82px;height:108px;border-radius:14px;background:rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:32px;overflow:hidden;cursor:pointer;border:2px solid rgba(255,255,255,.22)}
+.vself small{font-size:10px;font-weight:800;opacity:.75}.vself video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.vme{padding:4px 18px 0;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:44px}
+.vme>*{max-width:540px;width:100%}
+.vbub{background:#1cb0f6;color:#fff;border-radius:16px 16px 4px 16px;padding:9px 14px;font-weight:700;width:auto!important;align-self:flex-end;margin-left:auto}
+.vme .vbubw{display:flex}
+.vhint{opacity:.78;font-weight:700;font-size:14px;text-align:center}
+.vhintbox{background:rgba(255,200,0,.14);border:1px solid rgba(255,200,0,.5);border-radius:14px;padding:10px 14px;font-weight:700}
+.vhintbox .vtr{margin-top:3px}
+.vtype{display:flex;gap:8px}.vtype .inp{flex:1;margin:0}
+.vbar{display:flex;justify-content:center;align-items:center;gap:14px;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.vbtn{width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;cursor:pointer;flex:none}
+.vbtn.red{background:#ff4b4b}
+.vmic{width:76px;height:76px;border-radius:50%;border:0;background:#58cc02;font-size:34px;cursor:pointer;box-shadow:0 5px 0 #46a302;flex:none}
+.vmic.on{background:#ff4b4b;box-shadow:0 5px 0 #c03a3a;animation:vpulse 1s infinite}
+@keyframes vpulse{50%{transform:scale(1.08)}}
+.callrow{width:100%;background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.cav{font-size:30px;width:42px;text-align:center;flex:none}
+.clog{padding:9px 0;border-bottom:2px solid var(--line);font-weight:600}.clog:last-child{border-bottom:0}
+.aisteps{font-weight:600;padding-left:22px;margin:6px 0 12px;line-height:1.45}
+.aibtns{display:flex;gap:10px}.aibtns .btn{flex:1;text-decoration:none;display:flex;align-items:center;justify-content:center}`;
+document.head.appendChild(st);})();
+
+/* ---------- Liste ve menü ---------- */
+function callsScreen(){
+  const R=S.calls||{};
+  return `<button class="linkbtn" style="margin:0 0 6px;padding-left:0" onclick="PSUB='';render()">← Pratik</button><div class="h1">📞 Görüntülü konuşma</div><p class="sub">Karakteri ara, sorularına sesli cevap ver. Aynı senaryoyu istersen bir yapay zekâ uygulamasında serbest sohbet olarak sürdür.</p>
+  <div class="card" style="padding:4px 14px">${CALLS.map(c=>{const ui=UNITS.findIndex(x=>x.id===c.u);const r=R[c.u];
+    return `<button class="row callrow" onclick="callMenu('${c.u}')"><span class="cav">${c.av}</span><div style="flex:1"><div class="de">${esc(c.t)}</div><div class="trr">${ui+1}. ünite · ${esc(c.tr)}</div></div>${r?`<span class="pill">✅ ${r.best}/${c.nq}</span>`:''}</button>`;}).join('')}</div>`;
+}
+function callMenu(u){
+  const c=callById(u);
+  modal(`<div style="text-align:center"><div style="font-size:58px">${c.av}</div><h2>${esc(c.t)}</h2><p class="muted" style="font-weight:700">${esc(c.who)} · ${esc(c.role)}</p><p style="font-weight:600">🎯 ${esc(c.goal)}</p></div>
+  <button class="btn" onclick="closeModal();startCall('${u}')">📞 Ara (${c.nq} soru)</button>
+  <button class="btn blue" onclick="aiPrompt('${u}')">🤖 Yapay zekâyla serbest konuş</button>
+  <button class="btn ghost" onclick="closeModal()">Kapat</button>`);
+}
+{const _pH=practiceHTML;practiceHTML=function(){
+  if(PSUB==='calls')return callsScreen();
+  const h=_pH();if(PSUB)return h;
+  return h.replace('<div class="tiles">',`<div class="tiles"><button class="tile wide" onclick="PSUB='calls';render()"><span class="ic">📞</span><div><b>Görüntülü konuşma</b><br><small>${CALLS.length} senaryo · sesli cevap ver · yapay zekâyla serbest sohbet</small></div></button>`);
+};}
+window.addEventListener('popstate',()=>{
+  if(!CALLH)return;
+  if(CALL){if(TOP)try{history.pushState({call:1},'');}catch(e){}endCallAsk();}
+  else{CALLH=false;TAB='practice';PSUB='calls';render();}
+});
+
+/* ---------- Görüşme ---------- */
+function startCall(u){
+  const c=callById(u);if(!c)return;
+  closeModal();stopRec();if(typeof hideGloss==='function')hideGloss();
+  if(CALL)callCleanup();
+  CALL={c,i:0,ask:null,tries:0,ok:0,first:0,log:[],start:Date.now(),sub:S.settings.callSub!==false,stream:null};
+  if(TOP&&!CALLH){try{history.pushState({call:1},'');CALLH=true;}catch(e){}}
+  app.innerHTML=`<div class="vcall">
+  <div class="vtop"><button class="vx" onclick="endCallAsk()" title="Kapat">✕</button><div><b>${esc(c.who)}</b><small id="vtime">00:00</small></div><button class="vx" onclick="callSubToggle()" title="Türkçe altyazı">💬</button></div>
+  <div class="vstage"><div class="vav" id="vav"><span>${c.av}</span></div><div class="vname">${esc(c.who)}</div><div class="vsub" id="vsub"><i>Aranıyor…</i></div></div>
+  <div class="vself" id="vself" onclick="callCam()"><span>🙂</span><small>KAMERA</small></div>
+  <div class="vme" id="vme"></div>
+  <div class="vbar" id="vbar"><button class="vbtn red" onclick="endCallAsk()" title="Kapat">📞</button></div></div>`;
+  CALL.timer=setInterval(()=>{if(!CALL)return;const t=$('#vtime');if(t)t.textContent=mmss(Math.floor((Date.now()-CALL.start)/1000));},1000);
+  const me=CALL;setTimeout(()=>{if(CALL===me)callStep();},1100);
+}
+function callStep(){
+  if(!CALL)return;const c=CALL.c;
+  if(CALL.i>=c.turns.length)return callFinish(false);
+  const t=c.turns[CALL.i++];
+  if(t.t==='say'){callSay(t.x.q,t.x.tr,callStep);return;}
+  CALL.ask=t.x;CALL.tries=0;
+  callSay(t.x.q,t.x.tr,()=>callWait(false));
+}
+function callSay(text,tr,next){
+  if(!CALL)return;const me=CALL;
+  $('#vsub').innerHTML=`<div>${gl(text)}</div><div class="vtr ${CALL.sub?'':'hide'}">${esc(tr||'')}</div>`;
+  $('#vbar').innerHTML=`<button class="vbtn" onclick="callSkipSay()" title="Atla">⏭️</button><button class="vbtn red" onclick="endCallAsk()" title="Kapat">📞</button>`;
+  const av=$('#vav');if(av)av.classList.add('talk');
+  let done=false;
+  const fin=()=>{if(done)return;done=true;clearTimeout(me.sayT);const a=$('#vav');if(a)a.classList.remove('talk');if(CALL===me&&next)next();};
+  me.fin=fin;me.sayT=setTimeout(fin,2600+text.length*90/(S.settings.rate||1));
+  speak(text,{pitch:CALL.c.pitch||1,onend:()=>setTimeout(fin,300)});
+}
+function callSkipSay(){if(!CALL||!CALL.fin)return;try{speechSynthesis.cancel();}catch(e){}CALL.fin();}
+function callWait(keep){
+  if(!CALL||!CALL.ask)return;
+  $('#vbar').innerHTML=`<button class="vbtn" onclick="callHint()" title="İpucu">💡</button><button class="vbtn" onclick="callRepeat()" title="Tekrar söylet">🔁</button><button class="vmic" id="vmic" onclick="callMic()">🎤</button><button class="vbtn" onclick="callType()" title="Yazarak cevap ver">⌨️</button><button class="vbtn red" onclick="endCallAsk()" title="Kapat">📞</button>`;
+  const canMic=TOP&&SR&&!SRFAIL;
+  const hint=`<div class="vhint">${canMic?'🎤 Mikrofona dokun ve cevap ver':'⌨️ Bu cihazda ses tanıma yok; cevabını yaz'}</div>`;
+  if(keep)$('#vme').insertAdjacentHTML('beforeend',hint);else $('#vme').innerHTML=hint;
+  if(CALL.tries>=2)callHint();
+}
+function callRepeat(){if(!CALL||!CALL.ask)return;CALL.rep=(CALL.rep||0)+1;speak(CALL.ask.q,{pitch:CALL.c.pitch||1,rate:CALL.rep%2?0.8:1});}
+function callHint(){
+  if(!CALL||!CALL.ask||$('#vhb'))return;const q=CALL.ask;
+  const body=q.sample?`💡 Şöyle diyebilirsin:<div style="margin-top:4px">${esc(q.sample)} <button class="chip" style="display:inline;padding:0 6px" onclick="speak(${esc(JSON.stringify(q.sample))})">🔊</button></div><div class="vtr">${esc(q.str)}</div>`:'💡 Tam bir cümleyle cevap ver.';
+  $('#vme').insertAdjacentHTML('beforeend',`<div class="vhintbox" id="vhb">${body}</div>`);
+}
+function callType(){
+  if(!CALL||!CALL.ask)return;stopRec();
+  const old=$('#vtype');if(old){$('#vin').focus();return;}
+  $('#vme').insertAdjacentHTML('afterbegin',`<div class="vtype" id="vtype"><input class="inp" id="vin" placeholder="Cevabını yaz…" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')callTyped()"><button class="btn sm" style="width:auto;margin:0" onclick="callTyped()">Gönder</button></div>`);
+  setTimeout(()=>{const i=$('#vin');if(i)i.focus();},50);
+}
+function callTyped(){const i=$('#vin');const v=i?i.value.trim():'';if(v)callAnswer([v]);}
+function callMic(){
+  if(!CALL||!CALL.ask)return;
+  if(!TOP||!SR||SRFAIL){callType();return;}
+  if(REC){try{REC.stop();}catch(e){}return;}
+  try{speechSynthesis.cancel();}catch(e){}
+  const mic=$('#vmic');mic.classList.add('on');
+  const setMe=h=>{const m=$('#vme');if(m)m.innerHTML=h;};
+  setMe('<div class="vhint">Hazırlanıyor…</div>');
+  let fin=null,interim='',err=false;
+  try{
+    const r=new SR();REC=r;r.lang=CALL_CFG.lang;r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+    r.onstart=()=>setMe('<div class="vhint">🔴 Dinliyorum… konuş</div>');
+    r.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)fin=[...x].map(a=>a.transcript);else interim=x[0].transcript;}
+      if(!fin)setMe('<div class="vbubw"><div class="vbub">'+esc(interim)+'…</div></div>');};
+    r.onerror=ev=>{err=true;const er=ev.error;
+      if(['service-not-allowed','network','language-not-supported'].includes(er)||er==='not-allowed')SRFAIL=true;
+      const msg={'no-speech':'Ses algılanmadı. Mikrofona dokun ve hemen konuş.','audio-capture':'Mikrofon açılamadı, tekrar dene.','not-allowed':'Mikrofon izni yok. Cevabını yazabilirsin ⌨️','service-not-allowed':'Ses tanıma kapalı. Cevabını yazabilirsin ⌨️','network':'Ses tanıma internet istiyor. Cevabını yazabilirsin ⌨️','language-not-supported':'Bu dilde ses tanıma yok. Cevabını yazabilirsin ⌨️','aborted':''}[er];
+      setMe('<div class="vhint">'+esc(msg===undefined?'Ses tanıma hatası: '+er:msg)+'</div>');};
+    r.onend=()=>{REC=null;const m=$('#vmic');if(m)m.classList.remove('on');
+      if(fin)callAnswer(fin);else if(interim)callAnswer([interim]);
+      else if(!err)setMe('<div class="vhint">Bir şey duyamadım 🤔 Tekrar dokun ve konuş.</div>');};
+    r.start();
+  }catch(e){REC=null;SRFAIL=true;mic.classList.remove('on');callType();}
+}
+function callJudge(a,q){
+  const W=normSpeech(a).split(' ').filter(Boolean);if(!W.length)return false;
+  if(q.sample&&speechScore(a,q.sample).score>=0.7)return true;
+  if(q.kw&&q.kw.some(k=>{const K=normSpeech(k).split(' ').filter(Boolean);for(let i=0;i+K.length<=W.length;i++){if(K.every((w,j)=>wordEq(W[i+j],w)))return true;}return false;}))return true;
+  return W.length>=CALL_CFG.minW;
+}
+function callAnswer(alts){
+  if(!CALL||!CALL.ask)return;const q=CALL.ask;
+  alts=alts.map(a=>String(a).trim()).filter(Boolean);if(!alts.length)return;
+  const best=alts.find(a=>callJudge(a,q));const said=best||alts[0];
+  $('#vme').innerHTML=`<div class="vbubw"><div class="vbub">${esc(said)}</div></div>`;
+  if(best){
+    beep(true);if(CALL.tries===0)CALL.first++;CALL.ok++;
+    CALL.log.push({q:q.q,said:best,sample:q.sample,ok:true});CALL.ask=null;
+    if(q.ok)callSay(q.ok,q.oktr,callStep);else setTimeout(callStep,450);
+  }else{
+    CALL.tries++;
+    if(CALL.tries>=3){CALL.log.push({q:q.q,said,sample:q.sample,ok:false});CALL.ask=null;const m=CALL_CFG.moveOn;callSay(m[0],m[1],callStep);return;}
+    const s=CALL_CFG.sorry[(CALL.tries-1)%CALL_CFG.sorry.length];
+    callSay(s[0]+' '+q.q,s[1]+' '+q.tr,()=>callWait(true));
+  }
+}
+function callSubToggle(){if(!CALL)return;CALL.sub=!CALL.sub;S.settings.callSub=CALL.sub;save();$$('#vsub .vtr').forEach(x=>x.classList.toggle('hide',!CALL.sub));toast(CALL.sub?'Türkçe altyazı açık':'Türkçe altyazı kapalı');}
+function callCam(){
+  if(!CALL)return;const box=$('#vself');
+  if(CALL.stream){CALL.stream.getTracks().forEach(t=>t.stop());CALL.stream=null;box.innerHTML='<span>🙂</span><small>KAMERA</small>';return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Bu cihazda kamera açılamıyor');return;}
+  const me=CALL;
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}).then(st=>{
+    if(CALL!==me){st.getTracks().forEach(t=>t.stop());return;}
+    CALL.stream=st;box.innerHTML='<video autoplay muted playsinline></video>';const v=box.querySelector('video');v.srcObject=st;
+  }).catch(()=>toast('Kamera izni verilmedi'));
+}
+function endCallAsk(){
+  if(!CALL)return;
+  modal(`<div style="text-align:center"><div style="font-size:50px">📞</div><h2>Görüşmeyi bitir?</h2><p class="muted" style="font-weight:600">${CALL.ok} soruyu cevapladın. Bitirirsen özet ekranı açılır.</p></div><button class="btn blue" onclick="closeModal()">Devam et</button><button class="btn ghost" style="color:var(--red)" onclick="closeModal();callFinish(true)">Bitir</button>`);
+}
+function callCleanup(){
+  if(!CALL)return;clearInterval(CALL.timer);clearTimeout(CALL.sayT);stopRec();
+  try{speechSynthesis.cancel();}catch(e){}
+  if(CALL.stream)CALL.stream.getTracks().forEach(t=>t.stop());
+}
+function callFinish(early){
+  if(!CALL)return;const k=CALL,c=k.c;callCleanup();CALL=null;
+  const dur=Math.round((Date.now()-k.start)/1000);
+  S.calls=S.calls||{};const r=S.calls[c.u]||{best:0,n:0};r.n++;r.best=Math.max(r.best,k.ok);S.calls[c.u]=r;
+  const xp=k.ok?(early?k.ok*2:5+k.ok*3):0;if(xp)addXP(xp);save();
+  if(!early||k.ok)beep(true);
+  app.innerHTML=`<div class="lesson"><div class="lhead"><button class="x" onclick="callExit()">✕</button><div style="flex:1;font-weight:900">Görüşme özeti</div></div><div class="lbody">
+  <div style="text-align:center"><div style="font-size:58px">${c.av}</div><h2>${early?'Görüşme bitti':'Harika bir görüşmeydi! 🎉'}</h2><p class="muted" style="font-weight:700">⏱️ ${mmss(dur)} · ${k.ok}/${c.nq} cevap · ${k.first} ilk denemede${xp?` · +${xp} XP`:''}</p></div>
+  ${k.log.length?`<div class="card"><h3>Senin cevapların</h3>${k.log.map(x=>`<div class="clog"><div class="muted" style="font-size:14px">❓ ${esc(x.q)}</div><div>${x.ok?'✅':'⏭️'} <b>${esc(x.said||'—')}</b></div>${x.sample?`<div class="muted" style="font-size:14px">💡 Örnek: ${esc(x.sample)} <button class="chip" style="display:inline;padding:0 6px" onclick="speak(${esc(JSON.stringify(x.sample))})">🔊</button></div>`:''}</div>`).join('')}</div>`:''}
+  <div class="card"><h3>🤖 Serbest sohbetle devam et</h3><p class="muted" style="font-weight:600;margin:4px 0 10px">Aynı senaryoyu Claude ya da ChatGPT'nin sesli modunda gerçek bir sohbet olarak sürdür. Hazır komut seviyene göre ayarlı.</p><button class="btn blue" onclick="aiPrompt('${c.u}')">Komutu hazırla</button></div>
+  </div><div class="lfoot"><div style="display:flex;gap:10px"><button class="btn ghost" onclick="startCall('${c.u}')">↻ Tekrar ara</button><button class="btn" onclick="callExit()">Bitti</button></div></div></div>`;
+}
+function callExit(){if(CALLH){CALLH=false;try{history.back();}catch(e){}}TAB='practice';PSUB='calls';render();}
+
+/* ---------- Yapay zekâ komutu ---------- */
+function aiPromptText(c){
+  const ui=UNITS.findIndex(x=>x.id===c.u);
+  const words=shuffle((UITEMS[ui]||[]).filter(x=>x.kind==='w').map(x=>x.de)).slice(0,12);
+  return CALL_CFG.prompt(c,words);
+}
+function aiPrompt(u){
+  const c=callById(u);closeModal();
+  modal(`<h2 style="text-align:center">🤖 Yapay zekâyla konuş</h2>
+  <ol class="aisteps"><li>Komutu kopyala.</li><li>Claude ya da ChatGPT'yi aç, yeni bir sohbete yapıştırıp gönder.</li><li>Sesli mod düğmesine bas ve konuşmaya başla. Bitirince <b>"bitti"</b> de; Türkçe geri bildirim gelsin.</li></ol>
+  <textarea class="inp" id="aip" readonly style="min-height:170px;font-size:13px;font-weight:600">${esc(aiPromptText(c))}</textarea>
+  <button class="btn" onclick="aiCopy()">📋 Komutu kopyala</button>
+  <div class="aibtns"><a class="btn blue" href="https://claude.ai/new" target="_blank" rel="noopener">Claude'u aç</a><a class="btn blue" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT'yi aç</a></div>
+  <button class="btn ghost" onclick="closeModal()">Kapat</button>`);
+}
+function aiCopy(){
+  const t=$('#aip');if(!t)return;const ok=()=>toast('Kopyalandı ✅ Şimdi yapay zekâ uygulamasına yapıştır');
+  const old=()=>{t.removeAttribute('readonly');t.select();try{document.execCommand('copy');ok();}catch(e){toast('Kopyalanamadı; metni basılı tutup kopyala');}t.setAttribute('readonly','');};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,old);else old();
+}
+
+/* ---- data/calls.js ---- */
+/* Görüntülü konuşma senaryoları · B2 İngilizce (her ünite için bir tane) */
+const CALL_CFG={lang:'en-GB',minW:4,
+  sorry:[["Sorry, I didn't quite catch that.","Pardon, tam anlayamadım."],["Could you say a bit more?","Biraz daha açar mısın?"]],
+  moveOn:["Never mind, let's move on.","Önemli değil, devam edelim."],
+  prompt:(c,words)=>`Benimle İngilizce konuşma pratiği yapmak için sesli bir rol yapma görüşmesi yap.
+Ben Emir, ana dilim Türkçe, İngilizce seviyem B2.
+
+Senaryo: ${c.goal}
+Sen ${c.who} rolündesin (${c.role}).
+
+Kurallar:
+- Sadece İngilizce konuş; doğal, günlük bir İngiliz İngilizcesiyle.
+- Her seferinde en fazla 2-3 cümle kur ve tek bir soru sor. Amaç benim konuşmam.
+- Cevaplarım kısa kalırsa "Why?", "Can you give me an example?" gibi sorularla daha fazla anlatmamı iste.
+- Konuşmaya şu kelimelerden bazılarını doğal şekilde kat: ${words.join(', ')}.
+- Konuşma sırasında beni düzeltme. Ben "bitti" dediğimde Türkçe geri bildirim ver: en önemli 3-5 hatam (doğru hâliyle), daha doğal söyleyebileceğim 3 ifade ve kısa bir genel değerlendirme.
+
+Şimdi rolüne gir ve beni selamlayarak görüşmeyi başlat.`};
+
+C({u:'u01',who:'Lucy',av:'👩🏼',pitch:1.15,t:'The new flatmate',tr:'Yeni ev arkadaşı',role:'yeni ev arkadaşın',goal:'Yeni taşındığın evde ev arkadaşın Lucy ile tanışıyorsun. Kendini ve kişiliğini anlat.',lines:`
+Hi! You must be Emir, the new flatmate. I'm Lucy – welcome! | Merhaba! Yeni ev arkadaşı Emir sen olmalısın. Ben Lucy, hoş geldin!
+? So, tell me a bit about yourself. What do you do? | Biraz kendinden bahset. Ne iş yapıyorsun?
+~ I'm a software developer, and I've just moved here for work. | Yazılım geliştiriciyim, iş için buraya yeni taşındım.
++ Oh, that sounds interesting! | Ah, kulağa ilginç geliyor!
+? Would you describe yourself as an introvert or an extrovert? | Kendini içe dönük mü dışa dönük mü biri olarak tanımlarsın?
+~ I'm a bit of an introvert, but I'm quite sociable once I get to know people. | Biraz içe dönüğüm ama insanları tanıyınca oldukça sosyalim.
++ Same here, actually. | Aslında ben de öyleyim.
+? What do people usually think of you when they first meet you? | İnsanlar seninle ilk tanıştığında genelde ne düşünür?
+~ They often think I'm shy, but I'm actually very easy-going. | Genelde utangaç olduğumu düşünürler ama aslında çok rahatımdır.
++ Well, first impressions can be misleading! | Eh, ilk izlenimler yanıltıcı olabilir!
+? What do you think makes a good flatmate? | Sence iyi bir ev arkadaşı nasıl olur?
+~ Someone who is tidy, respectful and easy to talk to. | Düzenli, saygılı ve kolay konuşulabilen biri.
++ I couldn't agree more. | Kesinlikle katılıyorum.
+? Is there anything I should know about your habits? | Alışkanlıkların hakkında bilmem gereken bir şey var mı?
+~ I usually get up early, and I tend to cook a lot in the evenings. | Genelde erken kalkarım ve akşamları çok yemek yaparım.
++ Brilliant – I love food! I think we'll get on really well. See you later! | Harika, yemeğe bayılırım! Bence çok iyi anlaşacağız. Sonra görüşürüz!
+`});
+
+C({u:'u02',who:'Tom',av:'🧔🏻',pitch:0.9,t:'Family photos',tr:'Aile fotoğrafları',role:'iş arkadaşın',goal:'İş arkadaşın Tom ile aile fotoğraflarına bakıyorsunuz. Aileni ve ilişkilerini anlat.',lines:`
+Is that your family in the photo on your desk? | Masandaki fotoğraftaki senin ailen mi?
+? Are you close to your family? | Ailene yakın mısın?
+~ Yes, we're very close, although I don't see them as often as I'd like. | Evet, çok yakınız, gerçi onları istediğim kadar sık göremiyorum.
++ That's nice to hear. | Bunu duymak güzel.
+? Who do you take after – your mum or your dad? | Kime çekmişsin, annene mi babana mı?
+~ I take after my dad. We're both quite stubborn! | Babama çekmişim. İkimiz de epey inatçıyız!
++ Ha! I know the feeling. | Ha! O duyguyu bilirim.
+? Do you get on well with your brothers and sisters? | Kardeşlerinle iyi anlaşır mısın?
+~ I get on really well with my sister, but my brother and I used to argue a lot. | Kız kardeşimle çok iyi anlaşırım ama erkek kardeşimle eskiden çok tartışırdık.
++ Brothers, eh? | Erkek kardeşler işte, değil mi?
+? How often does your whole family get together? | Tüm ailen ne sıklıkla bir araya gelir?
+~ We usually get together during the holidays and for special occasions. | Genelde bayramlarda ve özel günlerde bir araya geliriz.
++ That sounds lovely. | Kulağa çok güzel geliyor.
+? Would you like to have a big family one day? | Bir gün kalabalık bir ailen olsun ister misin?
+~ Maybe one day, but I'd like to focus on my career first. | Belki bir gün, ama önce kariyerime odaklanmak istiyorum.
++ Fair enough. Right, back to work! | Haklısın. Neyse, işe dönelim!
+`});
+
+C({u:'u03',who:'Sarah',av:'👩🏽',pitch:1.1,t:'An old friend',tr:'Eski bir arkadaş',role:'yıllardır görmediğin okul arkadaşın',goal:'Yıllardır görmediğin okul arkadaşın Sarah seni arıyor. Hayatında neler değiştiğini anlat.',lines:`
+Emir! I can't believe it – it's been ages since we last spoke! | Emir! İnanamıyorum, en son konuşmamızın üzerinden yıllar geçti!
+? So, what's changed in your life since then? | Peki, o zamandan beri hayatında neler değişti?
+~ Quite a lot, actually. I've changed jobs and moved to a new city. | Aslında epey şey. İş değiştirdim ve yeni bir şehre taşındım.
++ Wow, that's a big step! | Vay, bu büyük bir adım!
+? Why did you decide to move? | Neden taşınmaya karar verdin?
+~ I was offered a better job, and I needed a fresh start. | Daha iyi bir iş teklif edildi ve yeni bir başlangıca ihtiyacım vardı.
++ Good for you. | Aferin sana.
+? Was it hard to get used to your new life? | Yeni hayatına alışmak zor oldu mu?
+~ It was difficult at first, but I've got used to it now. | Başta zordu ama artık alıştım.
++ That's the spirit. | İşte bu.
+? What do you miss most about your old life? | Eski hayatında en çok neyi özlüyorsun?
+~ I really miss my friends and my mum's cooking. | Arkadaşlarımı ve annemin yemeklerini çok özlüyorum.
++ Aw, I'm sure they miss you too. | Ah, eminim onlar da seni özlüyordur.
+? Looking back, would you make the same decision again? | Geriye dönüp baktığında aynı kararı yine verir miydin?
+~ Definitely. It was the best decision I've ever made. | Kesinlikle. Şimdiye kadar verdiğim en iyi karardı.
++ I'm so happy for you. Let's not leave it so long next time! | Senin adına çok sevindim. Bir dahaki sefere bu kadar uzun ara vermeyelim!
+`});
+
+C({u:'u04',who:'Ben',av:'🎙️',pitch:0.95,t:'Memory podcast',tr:'Anılar podcast\'i',role:'çocukluk anıları üzerine podcast yapan sunucu',goal:'Çocukluk anıları üzerine bir podcast\'e konuk oldun. Sunucu Ben sana geçmişini soruyor.',lines:`
+Welcome to Memory Lane, the podcast about the moments that shaped us. Thanks for joining us, Emir. | Bizi biz yapan anlar üzerine podcast Memory Lane'e hoş geldin. Katıldığın için teşekkürler, Emir.
+? What's your earliest childhood memory? | En eski çocukluk anın ne?
+~ I remember playing in my grandparents' garden when I was about four. | Dört yaşlarındayken büyükannemlerin bahçesinde oynadığımı hatırlıyorum.
++ What a lovely image. | Ne güzel bir görüntü.
+? What did you use to do in the summer holidays? | Yaz tatillerinde ne yapardın?
+~ We used to go to the seaside, and I would swim all day. | Deniz kenarına giderdik ve bütün gün yüzerdim.
++ Those were the days! | Ne günlerdi!
+? Who was your favourite teacher, and why? | En sevdiğin öğretmen kimdi ve neden?
+~ My maths teacher, because she was patient and made lessons fun. | Matematik öğretmenim, çünkü sabırlıydı ve dersleri eğlenceli hâle getirirdi.
++ Great teachers really stay with us. | İyi öğretmenler gerçekten akılda kalıyor.
+? Is there a smell or a song that brings back memories? | Sana anılarını hatırlatan bir koku ya da şarkı var mı?
+~ The smell of fresh bread always reminds me of my childhood. | Taze ekmek kokusu bana hep çocukluğumu hatırlatır.
++ Oh, I love that. | Ah, buna bayıldım.
+? If you could relive one day from your past, which would it be? | Geçmişinden bir günü yeniden yaşayabilseydin hangisi olurdu?
+~ I'd relive the day I graduated, because my whole family was there. | Mezun olduğum günü yeniden yaşardım, çünkü bütün ailem oradaydı.
++ Beautiful. Emir, thank you so much for sharing your memories with us. | Çok güzel. Emir, anılarını bizimle paylaştığın için çok teşekkürler.
+`});
+
+C({u:'u05',who:'Ms Carter',av:'👩🏻‍💼',pitch:1.05,t:'Job interview',tr:'İş görüşmesi',role:'insan kaynakları müdürü',goal:'Bir teknoloji şirketinde iş görüşmesindesin. İnsan kaynakları müdürü Ms Carter sorular soruyor.',lines:`
+Good morning, Emir. Thank you for coming in today. Please, take a seat. | Günaydın Emir. Bugün geldiğin için teşekkürler. Lütfen otur.
+? Could you start by telling me about your experience? | Deneyimini anlatarak başlayabilir misin?
+~ I've been working as a developer for three years, mainly on web projects. | Üç yıldır, çoğunlukla web projelerinde geliştirici olarak çalışıyorum.
++ That's very relevant to this role. | Bu, pozisyonla çok ilgili.
+? Why do you want to work for our company? | Neden şirketimizde çalışmak istiyorsun?
+~ Your company has a great reputation, and I'd like to work on bigger projects. | Şirketinizin itibarı çok iyi ve daha büyük projelerde çalışmak istiyorum.
++ I'm glad to hear that. | Bunu duyduğuma sevindim.
+? What would you say is your greatest strength? | En büyük güçlü yönün ne derdin?
+~ I'm a fast learner, and I work well under pressure. | Hızlı öğrenirim ve baskı altında iyi çalışırım.
++ Those are useful qualities here. | Bunlar burada yararlı özellikler.
+? Can you tell me about a challenge you faced at work and how you dealt with it? | İşte karşılaştığın bir zorluğu ve onunla nasıl başa çıktığını anlatır mısın?
+~ Once we had a very tight deadline, so I organised the tasks and we finished on time. | Bir keresinde teslim tarihimiz çok sıkışıktı, ben de görevleri düzenledim ve zamanında bitirdik.
++ Good problem-solving. | Güzel bir sorun çözme.
+? Where do you see yourself in five years? | Beş yıl sonra kendini nerede görüyorsun?
+~ I'd like to be leading a small team and taking on more responsibility. | Küçük bir ekibi yönetiyor ve daha fazla sorumluluk alıyor olmak isterim.
++ Excellent. Thank you, Emir – we'll be in touch by the end of the week. | Harika. Teşekkürler Emir, hafta sonuna kadar seninle iletişime geçeceğiz.
+`});
+
+C({u:'u06',who:'Raj',av:'👨🏾‍💻',pitch:0.92,t:'Coffee-break chat',tr:'Kahve molası sohbeti',role:'iş arkadaşın',goal:'Kahve molasında iş arkadaşın Raj ile uzaktan çalışma ve yapay zekâ üzerine sohbet ediyorsun.',lines:`
+Have you seen the email? The company's thinking about a hybrid model. | E-postayı gördün mü? Şirket hibrit bir model düşünüyor.
+? Do you prefer working from home or in the office? | Evden çalışmayı mı ofiste çalışmayı mı tercih edersin?
+~ I prefer working from home because I can concentrate better. | Evden çalışmayı tercih ederim çünkü daha iyi odaklanabiliyorum.
++ I can see why. | Nedenini anlayabiliyorum.
+? What do you think are the downsides of remote work? | Sence uzaktan çalışmanın dezavantajları neler?
+~ It can be lonely, and it's harder to switch off after work. | Yalnızlaştırıcı olabilir ve iş sonrası kafayı boşaltmak daha zor.
++ True, I miss the chats in the kitchen. | Doğru, mutfaktaki sohbetleri özlüyorum.
+? Do you think artificial intelligence will replace jobs like ours? | Sence yapay zekâ bizimki gibi işlerin yerini alacak mı?
+~ I don't think it will replace us, but it will definitely change the way we work. | Yerimizi alacağını sanmıyorum ama çalışma şeklimizi kesinlikle değiştirecek.
++ That's a balanced view. | Dengeli bir bakış açısı.
+? Which skills do you think will be most important in the future? | Sence gelecekte en önemli beceriler hangileri olacak?
+~ Creativity and the ability to adapt will be essential. | Yaratıcılık ve uyum sağlama becerisi vazgeçilmez olacak.
++ I agree completely. | Tamamen katılıyorum.
+? Would you like a four-day working week? | Haftada dört gün çalışmak ister misin?
+~ Absolutely! I'd be more productive and have more time for myself. | Kesinlikle! Daha verimli olurum ve kendime daha çok zaman kalır.
++ Me too. Right, my coffee's gone cold – see you at the meeting! | Ben de. Neyse, kahvem soğudu, toplantıda görüşürüz!
+`});
+
+C({u:'u07',who:'Dr Evans',av:'👨🏻‍🏫',pitch:0.88,t:'University advisor',tr:'Üniversite danışmanı',role:'üniversite danışmanı',goal:'Yurt dışında yüksek lisans yapmayı düşünüyorsun. Üniversite danışmanı Dr Evans ile görüşüyorsun.',lines:`
+Hello, Emir. I understand you're interested in our master's programmes. | Merhaba Emir. Yüksek lisans programlarımızla ilgilendiğini anlıyorum.
+? What would you like to study, and why? | Ne okumak istiyorsun ve neden?
+~ I'd like to study data science, because it's useful in almost every industry. | Veri bilimi okumak istiyorum, çünkü neredeyse her sektörde işe yarıyor.
++ A very popular choice at the moment. | Şu sıralar çok popüler bir seçim.
+? How do you learn best? | En iyi nasıl öğrenirsin?
+~ I learn best by doing practical projects and working in groups. | En iyi uygulamalı projeler yaparak ve grup hâlinde çalışarak öğrenirim.
++ Our course has lots of project work, so that's ideal. | Programımızda çok proje çalışması var, bu ideal.
+? Would you prefer to study online or on campus? | Çevrimiçi mi kampüste mi okumayı tercih edersin?
+~ I'd prefer to study on campus, because I want to meet other students. | Kampüste okumayı tercih ederim, çünkü başka öğrencilerle tanışmak istiyorum.
++ Understandable. | Anlaşılır.
+? Do you think university education should be free? | Sence üniversite eğitimi ücretsiz olmalı mı?
+~ I think it should be free, or at least affordable, so that everyone has a chance. | Bence ücretsiz ya da en azından uygun fiyatlı olmalı ki herkesin şansı olsun.
++ That's a common view in Europe. | Avrupa'da yaygın bir görüş.
+? How are you planning to fund your studies? | Eğitimini nasıl finanse etmeyi planlıyorsun?
+~ I'm going to apply for a scholarship and use my savings. | Burs için başvuracağım ve birikimlerimi kullanacağım.
++ Sensible. I'll send you the details about our scholarships. Good luck! | Mantıklı. Burslarımızla ilgili ayrıntıları sana göndereceğim. İyi şanslar!
+`});
+
+C({u:'u08',who:'Dr Patel',av:'👩🏽‍⚕️',pitch:1.08,t:'Health check-up',tr:'Sağlık kontrolü',role:'aile hekimin',goal:'Yıllık sağlık kontrolündesin. Doktorun Dr Patel yaşam tarzını soruyor.',lines:`
+Hello, Emir. This is just your annual check-up, so I'll ask you a few questions about your lifestyle. | Merhaba Emir. Bu yıllık kontrolün, o yüzden yaşam tarzınla ilgili birkaç soru soracağım.
+? How would you describe your diet? | Beslenmeni nasıl tarif edersin?
+~ It's fairly healthy, but I eat too much junk food when I'm busy. | Oldukça sağlıklı ama yoğunken çok fazla abur cubur yiyorum.
++ That's very common. | Bu çok yaygın.
+? How much exercise do you do in a typical week? | Tipik bir haftada ne kadar egzersiz yaparsın?
+~ I go to the gym twice a week and walk to work. | Haftada iki kez spor salonuna giderim ve işe yürüyerek giderim.
++ That's a good start. | Bu iyi bir başlangıç.
+? How many hours do you usually sleep? | Genelde kaç saat uyursun?
+~ About six hours, which probably isn't enough. | Yaklaşık altı saat, bu da muhtemelen yeterli değil.
++ Most adults need seven to eight hours. | Yetişkinlerin çoğu yedi sekiz saate ihtiyaç duyar.
+? Is anything causing you stress at the moment? | Şu sıralar seni strese sokan bir şey var mı?
+~ Work has been quite stressful lately because of some tight deadlines. | Son zamanlarda sıkışık teslim tarihleri yüzünden iş epey stresli.
++ I see. Stress can really affect your health. | Anlıyorum. Stres sağlığını gerçekten etkileyebilir.
+? What's one change you could make to improve your health? | Sağlığını iyileştirmek için yapabileceğin bir değişiklik ne?
+~ I could go to bed earlier and cut down on coffee. | Daha erken yatabilir ve kahveyi azaltabilirim.
++ Perfect – let's try that and see how you feel next month. | Mükemmel, bunu deneyelim ve gelecek ay nasıl hissettiğine bakalım.
+`});
+
+C({u:'u09',who:'Mia',av:'👩🏼‍🦰',pitch:1.18,t:'Climate survey',tr:'İklim anketi',role:'bir çevre derneği için anket yapan gönüllü',goal:'Bir çevre derneğinden gönüllü Mia, iklim değişikliği hakkında görüşlerini soruyor.',lines:`
+Hi! I'm Mia from Green Future. Have you got five minutes for a quick survey about the environment? | Merhaba! Ben Green Future'dan Mia. Çevre hakkında kısa bir anket için beş dakikan var mı?
+? What do you think is the biggest environmental problem in your country? | Sence ülkendeki en büyük çevre sorunu ne?
+~ I think air pollution in big cities is the biggest problem. | Bence büyük şehirlerdeki hava kirliliği en büyük sorun.
++ That's a serious issue in many places. | Bu, pek çok yerde ciddi bir sorun.
+? What do you personally do to reduce your carbon footprint? | Karbon ayak izini azaltmak için kişisel olarak ne yapıyorsun?
+~ I recycle, I use public transport and I try not to waste food. | Geri dönüşüm yapıyorum, toplu taşıma kullanıyorum ve yemek israf etmemeye çalışıyorum.
++ Every little helps! | Her küçük adım önemli!
+? Do you think flying should be more expensive to protect the environment? | Sence çevreyi korumak için uçak yolculuğu daha pahalı olmalı mı?
+~ Partly, but it shouldn't become something only rich people can afford. | Kısmen, ama sadece zenginlerin karşılayabileceği bir şey hâline gelmemeli.
++ An interesting point. | İlginç bir nokta.
+? Who is more responsible for solving climate change – governments or individuals? | İklim değişikliğini çözmekte kim daha sorumlu, hükümetler mi bireyler mi?
+~ Governments and big companies, because they can make much bigger changes. | Hükümetler ve büyük şirketler, çünkü çok daha büyük değişiklikler yapabilirler.
++ Many people agree with you. | Birçok kişi sana katılıyor.
+? Are you optimistic about the future of the planet? | Gezegenin geleceği konusunda iyimser misin?
+~ I'm cautiously optimistic, because young people really care about the issue. | Temkinli bir şekilde iyimserim, çünkü gençler bu konuyu gerçekten önemsiyor.
++ Me too! Thanks so much for your time. | Ben de! Zaman ayırdığın için çok teşekkürler.
+`});
+
+C({u:'u10',who:'Jake',av:'🧑🏼',pitch:1.0,t:'What if…?',tr:'Ya olsaydı…?',role:'hayalperest arkadaşın',goal:'Arkadaşın Jake ile "ya olsaydı" sohbeti yapıyorsunuz. Hayallerini ve dileklerini anlat (if/would kullan).',lines:`
+I just bought a lottery ticket. Let's dream a little! | Az önce bir piyango bileti aldım. Biraz hayal kuralım!
+? If you won the lottery, what's the first thing you would do? | Piyangoyu kazansaydın ilk ne yapardın?
+~ If I won the lottery, I would buy a house by the sea. | Piyangoyu kazansaydım deniz kenarında bir ev alırdım.
++ Ooh, nice choice! | Ooo, güzel seçim!
+? If you could live anywhere in the world, where would you live? | Dünyada istediğin yerde yaşayabilseydin nerede yaşardın?
+~ I'd live in Canada, because I love nature and the mountains. | Kanada'da yaşardım, çünkü doğayı ve dağları seviyorum.
++ Cold winters, though! | Ama kışları soğuk!
+? What's one thing you wish you could do? | Yapabilmeyi dilediğin bir şey ne?
+~ I wish I could play the piano. | Keşke piyano çalabilsem.
++ It's never too late to learn. | Öğrenmek için asla geç değil.
+? If you could have dinner with anyone, who would it be? | İstediğin biriyle akşam yemeği yiyebilseydin kim olurdu?
+~ I'd have dinner with Atatürk, because I'd love to hear his ideas. | Atatürk'le yemek yerdim, çünkü fikirlerini duymayı çok isterdim.
++ What a conversation that would be! | Ne sohbet olurdu ama!
+? What's your biggest dream for the next ten years? | Önümüzdeki on yıl için en büyük hayalin ne?
+~ I'd like to start my own company and travel around the world. | Kendi şirketimi kurmak ve dünyayı gezmek isterim.
++ Go for it! And if I win tonight, I'll invest in your company. | Hadi yap! Bu akşam kazanırsam senin şirketine yatırım yaparım.
+`});
+
+C({u:'u11',who:'Anna',av:'👱🏻‍♀️',pitch:1.12,t:'Looking back',tr:'Geriye bakış',role:'yakın arkadaşın',goal:'Yakın arkadaşın Anna ile pişmanlıklar ve hatalar üzerine derin bir sohbet ediyorsunuz.',lines:`
+I've been thinking a lot about the past lately. Can I ask you something personal? | Son zamanlarda geçmişi çok düşünüyorum. Sana kişisel bir şey sorabilir miyim?
+? Is there anything you wish you had done differently? | Farklı yapmış olmayı dilediğin bir şey var mı?
+~ I wish I had studied abroad when I was at university. | Keşke üniversitedeyken yurt dışında okusaydım.
++ It's not too late, you know. | Biliyorsun, çok geç değil.
+? What's the biggest mistake you've ever made at work or school? | İşte ya da okulda yaptığın en büyük hata ne?
+~ I once deleted an important file by accident, and I had to work all weekend to fix it. | Bir keresinde yanlışlıkla önemli bir dosyayı sildim ve düzeltmek için bütün hafta sonu çalışmak zorunda kaldım.
++ Oh no! That must have been awful. | Olamaz! Berbat olmuş olmalı.
+? What did you learn from that experience? | O deneyimden ne öğrendin?
+~ I learnt to always make a backup and to stay calm when things go wrong. | Her zaman yedek almayı ve işler ters gittiğinde sakin kalmayı öğrendim.
++ Good lesson. | Güzel bir ders.
+? If you could give your younger self one piece of advice, what would it be? | Genç hâline tek bir tavsiye verebilseydin ne olurdu?
+~ I'd tell myself not to worry so much about what other people think. | Kendime başkalarının ne düşündüğünü bu kadar dert etmemesini söylerdim.
++ That's great advice for anyone. | Bu herkes için harika bir tavsiye.
+? Do you believe that everything happens for a reason? | Her şeyin bir sebebi olduğuna inanıyor musun?
+~ Not really, but I think we can learn something from everything that happens. | Pek değil, ama bence olan her şeyden bir şey öğrenebiliriz.
++ I like that. Thanks for listening, I feel better already. | Bunu sevdim. Dinlediğin için teşekkürler, şimdiden daha iyi hissediyorum.
+`});
+
+C({u:'u12',who:'Officer Reid',av:'👮🏻‍♂️',pitch:0.85,t:'Reporting a theft',tr:'Hırsızlık bildirimi',role:'polis memuru',goal:'Bisikletin çalındı. Polis memuru Reid ile konuşup olayı bildiriyorsun.',lines:`
+Good afternoon. I understand you'd like to report a theft? | İyi günler. Bir hırsızlık bildirmek istediğinizi anlıyorum?
+? Can you tell me what happened? | Ne olduğunu anlatabilir misiniz?
+~ Someone stole my bike while I was shopping. | Ben alışveriş yaparken biri bisikletimi çaldı.
++ I'm sorry to hear that. | Bunu duyduğuma üzüldüm.
+? When and where exactly did it happen? | Tam olarak ne zaman ve nerede oldu?
+~ It happened yesterday at about six o'clock, outside the supermarket on High Street. | Dün saat altı civarında, High Street'teki süpermarketin önünde oldu.
++ Thank you, I've written that down. | Teşekkürler, not aldım.
+? Can you describe the bike? | Bisikleti tarif edebilir misiniz?
+~ It's a black mountain bike with a red seat, and it was locked. | Kırmızı selesi olan siyah bir dağ bisikleti, kilitliydi de.
++ Good, that's helpful. | Güzel, bu işe yarar.
+? Did anyone see what happened? | Olanı gören oldu mu?
+~ I don't think so, but there's a security camera outside the shop. | Sanmıyorum, ama dükkânın önünde bir güvenlik kamerası var.
++ Excellent, we'll check the footage. | Harika, görüntülere bakacağız.
+? Can I have a phone number so we can contact you? | Sizinle iletişime geçebilmemiz için bir telefon numarası alabilir miyim?
+~ Of course. It's 07700 900 123. | Tabii. 07700 900 123.
++ Thank you. We'll let you know if we find anything. | Teşekkürler. Bir şey bulursak size haber vereceğiz.
+`});
+
+C({u:'u13',who:'Grace',av:'👩🏾',pitch:1.08,t:'Radio phone-in',tr:'Radyo programı',role:'bir radyo programının sunucusu',goal:'Medya ve sahte haberler üzerine bir radyo programına telefonla bağlandın. Sunucu Grace sorular soruyor.',lines:`
+And we've got another caller on the line. Hello, Emir, you're live on City Radio! | Hatta bir dinleyicimiz daha var. Merhaba Emir, City Radio'da canlı yayındasın!
+? How do you usually get your news? | Haberleri genelde nereden alırsın?
+~ I mostly read the news online, and I sometimes watch it on TV. | Çoğunlukla internetten okurum, bazen de televizyondan izlerim.
++ Like most of our listeners. | Dinleyicilerimizin çoğu gibi.
+? Do you trust the news you see on social media? | Sosyal medyada gördüğün haberlere güvenir misin?
+~ Not really. I always check whether the source is reliable. | Pek değil. Kaynağın güvenilir olup olmadığını hep kontrol ederim.
++ Very wise. | Çok akıllıca.
+? How can people spot fake news? | İnsanlar sahte haberleri nasıl fark edebilir?
+~ They should check the source, look at the date and compare it with other websites. | Kaynağı kontrol etmeli, tarihe bakmalı ve başka sitelerle karşılaştırmalılar.
++ Great tips. | Harika ipuçları.
+? Should governments regulate social media companies more? | Hükümetler sosyal medya şirketlerini daha fazla denetlemeli mi?
+~ Yes, to some extent, but it's important to protect freedom of speech. | Evet, bir ölçüde, ama ifade özgürlüğünü korumak önemli.
++ That's the big debate, isn't it? | Büyük tartışma da bu, değil mi?
+? What's a news story you've followed closely recently? | Son zamanlarda yakından takip ettiğin bir haber ne?
+~ I've been following the news about new climate laws in Europe. | Avrupa'daki yeni iklim yasalarıyla ilgili haberleri takip ediyorum.
++ Fascinating. Thanks for calling in, Emir! | Çok ilginç. Aradığın için teşekkürler Emir!
+`});
+
+C({u:'u14',who:'Olivia',av:'👩🏻‍🎨',pitch:1.12,t:'Marketing brainstorm',tr:'Pazarlama beyin fırtınası',role:'pazarlama müdürü',goal:'Pazarlama müdürü Olivia ile yeni bir uygulamanın reklam kampanyası için beyin fırtınası yapıyorsun.',lines:`
+Thanks for joining the brainstorm. We need fresh ideas for our new language-learning app. | Beyin fırtınasına katıldığın için teşekkürler. Yeni dil öğrenme uygulamamız için taze fikirlere ihtiyacımız var.
+? First, what's an advert you still remember? | Önce, hâlâ hatırladığın bir reklam ne?
+~ I still remember an advert for a phone that told a really touching story. | Gerçekten dokunaklı bir hikâye anlatan bir telefon reklamını hâlâ hatırlıyorum.
++ Emotional ads really stick. | Duygusal reklamlar gerçekten akılda kalıyor.
+? Why do you think it was so effective? | Sence neden bu kadar etkiliydi?
+~ Because it focused on people's feelings rather than the product itself. | Çünkü ürünün kendisinden çok insanların duygularına odaklanıyordu.
++ Exactly. | Aynen öyle.
+? Do adverts influence what you buy? | Reklamlar senin satın aldıklarını etkiler mi?
+~ I'd like to say no, but they probably influence me more than I realise. | Hayır demek isterdim ama muhtemelen fark ettiğimden daha çok etkiliyorlar.
++ Ha, that's honest! | Ha, bu dürüst bir cevap!
+? Should advertising aimed at children be banned? | Çocuklara yönelik reklamlar yasaklanmalı mı?
+~ I think it should be strictly limited, because children can't tell when they're being persuaded. | Bence sıkı şekilde sınırlanmalı, çünkü çocuklar ikna edildiklerini anlayamazlar.
++ Good point. | İyi nokta.
+? So, how would you advertise our app? | Peki, bizim uygulamamızın reklamını nasıl yapardın?
+~ I'd use short funny videos on social media showing real users speaking a new language. | Sosyal medyada, yeni bir dil konuşan gerçek kullanıcıları gösteren kısa komik videolar kullanırdım.
++ I love it! Let's put that in the presentation. | Bayıldım! Bunu sunuma koyalım.
+`});
+
+C({u:'u15',who:'Leo',av:'🧑🏻‍💻',pitch:1.0,t:'Tech talk',tr:'Teknoloji sohbeti',role:'teknoloji meraklısı arkadaşın',goal:'Teknoloji meraklısı arkadaşın Leo ile teknolojinin hayatımızdaki yeri üzerine konuşuyorsunuz.',lines:`
+Have you seen the new phones that came out this week? They're unbelievable! | Bu hafta çıkan yeni telefonları gördün mü? İnanılmazlar!
+? What's one gadget you couldn't live without? | Onsuz yaşayamayacağın bir cihaz ne?
+~ I couldn't live without my laptop, because I use it for work and for fun. | Dizüstü bilgisayarım olmadan yaşayamazdım, çünkü onu hem iş hem eğlence için kullanıyorum.
++ Same for me. | Benim için de aynısı.
+? How much time do you spend on your phone every day? | Her gün telefonunda ne kadar zaman geçiriyorsun?
+~ Probably around four hours, which is far too much. | Muhtemelen dört saat kadar, ki bu çok fazla.
++ Don't worry, I'm even worse. | Merak etme, ben daha kötüyüm.
+? What do you think is the biggest drawback of modern technology? | Sence modern teknolojinin en büyük dezavantajı ne?
+~ People spend less time talking face to face. | İnsanlar yüz yüze daha az konuşuyor.
++ That's so true. | Çok doğru.
+? Are you worried about your privacy online? | İnternette gizliliğin konusunda endişeli misin?
+~ A little. I use strong passwords, but companies still collect a lot of data. | Biraz. Güçlü şifreler kullanıyorum ama şirketler yine de çok veri topluyor.
++ Yeah, it's a bit scary. | Evet, biraz korkutucu.
+? What invention would you like to see in the next twenty years? | Önümüzdeki yirmi yılda hangi icadı görmek isterdin?
+~ I'd love to see cheap clean energy for everyone. | Herkes için ucuz ve temiz enerji görmeyi çok isterim.
++ Now that would change the world. | İşte bu dünyayı değiştirirdi.
+`});
+
+C({u:'u16',who:'Daniel',av:'🧑🏽‍✈️',pitch:0.95,t:'Travel agent',tr:'Seyahat acentesi',role:'seyahat acentesi çalışanı',goal:'Bir seyahat acentesindesin. Daniel, maceralı bir tatil planlamana yardım ediyor.',lines:`
+Hi there, welcome to Wanderlust Travel. How can I help you today? | Merhaba, Wanderlust Travel'a hoş geldin. Bugün sana nasıl yardımcı olabilirim?
+? Where are you thinking of going? | Nereye gitmeyi düşünüyorsun?
+~ I'm thinking of going somewhere in South America, maybe Peru. | Güney Amerika'da bir yere, belki Peru'ya gitmeyi düşünüyorum.
++ Great choice – Machu Picchu is breathtaking. | Harika seçim, Machu Picchu nefes kesici.
+? What kind of holiday do you prefer – relaxing or adventurous? | Nasıl bir tatil tercih edersin, dinlendirici mi maceralı mı?
+~ I prefer adventurous holidays, like hiking and exploring new places. | Yürüyüş ve yeni yerler keşfetmek gibi maceralı tatilleri tercih ederim.
++ Then you'll love it there. | O zaman orayı çok seveceksin.
+? What's your budget for the trip? | Gezi için bütçen ne?
+~ I'd like to spend no more than two thousand pounds. | İki bin sterlinden fazla harcamak istemiyorum.
++ That's doable if you book early. | Erken rezervasyon yaparsan bu mümkün.
+? What's the best trip you've ever been on? | Şimdiye kadarki en iyi gezin hangisiydi?
+~ The best trip was a backpacking trip around Italy with my friends. | En iyisi arkadaşlarımla İtalya'yı sırt çantasıyla gezdiğim yolculuktu.
++ Sounds amazing. | Harika görünüyor.
+? Is there anything you'd like to avoid on this trip? | Bu gezide kaçınmak istediğin bir şey var mı?
+~ I'd like to avoid very crowded tourist places and long delays. | Çok kalabalık turistik yerlerden ve uzun rötarlardan kaçınmak isterim.
++ Noted. I'll put together a few options and email them to you tomorrow. | Not aldım. Birkaç seçenek hazırlayıp yarın sana e-postayla göndereceğim.
+`});
+
+C({u:'u17',who:'Mr Hughes',av:'👨🏼‍💼',pitch:0.85,t:'Bank advisor',tr:'Banka danışmanı',role:'banka danışmanı',goal:'Bankada birikim yapmak için danışman Mr Hughes ile görüşüyorsun. Para alışkanlıklarını anlat.',lines:`
+Good morning. I understand you'd like some advice about saving money? | Günaydın. Para biriktirme konusunda tavsiye almak istediğinizi anlıyorum?
+? Would you say you're a saver or a spender? | Biriktiren biri misiniz yoksa harcayan biri mi?
+~ I'm more of a spender, to be honest, but I want to change that. | Dürüst olmak gerekirse daha çok harcayan biriyim ama bunu değiştirmek istiyorum.
++ That's the first step. | Bu ilk adım.
+? What do you spend most of your money on? | Paranızın çoğunu neye harcıyorsunuz?
+~ Most of my money goes on rent, eating out and online shopping. | Paramın çoğu kiraya, dışarıda yemeye ve internet alışverişine gidiyor.
++ That's very typical. | Bu çok tipik.
+? Have you ever bought something you later regretted? | Daha sonra pişman olduğunuz bir şey aldınız mı hiç?
+~ Yes, I bought an expensive watch that I hardly ever wear. | Evet, neredeyse hiç takmadığım pahalı bir saat aldım.
++ We've all done that. | Hepimiz yapmışızdır.
+? Do you follow a monthly budget? | Aylık bir bütçe uyguluyor musunuz?
+~ Not really, but I'd like to start using an app to track my expenses. | Pek değil, ama harcamalarımı takip etmek için bir uygulama kullanmaya başlamak istiyorum.
++ That's a great idea. | Harika bir fikir.
+? How much would you like to save each month? | Her ay ne kadar biriktirmek istersiniz?
+~ I'd like to save about three hundred pounds a month. | Ayda yaklaşık üç yüz sterlin biriktirmek isterim.
++ Very realistic. Let's set up a savings account for you today. | Çok gerçekçi. Bugün size bir birikim hesabı açalım.
+`});
+
+C({u:'u18',who:'Chloe',av:'👩🏻',pitch:1.15,t:'After the film',tr:'Filmden sonra',role:'sinemaya birlikte gittiğin arkadaşın',goal:'Arkadaşın Chloe ile filmden çıktınız. Film, dizi ve sanat zevkleriniz üzerine konuşuyorsunuz.',lines:`
+Well, that was an interesting film! I'm still not sure about the ending. | Eh, ilginç bir filmdi! Sonundan hâlâ emin değilim.
+? What did you think of it? | Sen ne düşündün?
+~ I thought the acting was brilliant, but the plot was a bit confusing. | Oyunculuk harikaydı bence, ama konu biraz kafa karıştırıcıydı.
++ Exactly what I thought! | Tam da benim düşündüğüm!
+? What kind of films are you usually into? | Genelde ne tür filmlerden hoşlanırsın?
+~ I'm really into science fiction and thrillers. | Bilim kurgu ve gerilim filmlerini gerçekten severim.
++ Oh, me too. | Ah, ben de.
+? What's the best series you've watched recently? | Son zamanlarda izlediğin en iyi dizi hangisi?
+~ I've just finished a crime series that kept me on the edge of my seat. | Beni diken üstünde tutan bir polisiye diziyi yeni bitirdim.
++ No spoilers, please! | Sakın sürpriz bozma!
+? Do you prefer going to the cinema or watching at home? | Sinemaya gitmeyi mi evde izlemeyi mi tercih edersin?
+~ I prefer the cinema for big films, but I usually watch series at home. | Büyük filmler için sinemayı tercih ederim ama dizileri genelde evde izlerim.
++ Makes sense. | Mantıklı.
+? Do you think art and music are important subjects at school? | Sence sanat ve müzik okulda önemli dersler mi?
+~ Definitely, because they help children to be creative and express themselves. | Kesinlikle, çünkü çocukların yaratıcı olmasına ve kendini ifade etmesine yardım ediyorlar.
++ I couldn't agree more. Shall we grab something to eat? | Kesinlikle katılıyorum. Bir şeyler yiyelim mi?
+`});
+
+C({u:'u19',who:'Professor Kim',av:'👩🏻‍🔬',pitch:1.05,t:'Science podcast',tr:'Bilim podcast\'i',role:'bilim podcast\'i sunan profesör',goal:'Bir bilim podcast\'inde Professor Kim ile bilim, uzay ve keşifler üzerine konuşuyorsun.',lines:`
+Welcome to Curious Minds. Today we're talking to a member of the public about science. | Curious Minds'a hoş geldiniz. Bugün halktan biriyle bilim üzerine konuşuyoruz.
+? Which scientific discovery do you think has been the most important? | Sence hangi bilimsel keşif en önemlisi oldu?
+~ I think the discovery of antibiotics, because it has saved millions of lives. | Bence antibiyotiklerin keşfi, çünkü milyonlarca hayat kurtardı.
++ A very strong choice. | Çok güçlü bir seçim.
+? Should governments spend more money on space exploration? | Hükümetler uzay araştırmalarına daha çok para harcamalı mı?
+~ I think we should solve problems on Earth first, but space research is still valuable. | Bence önce Dünya'daki sorunları çözmeliyiz ama uzay araştırması yine de değerli.
++ A balanced view. | Dengeli bir görüş.
+? What's your opinion on testing medicines on animals? | İlaçların hayvanlar üzerinde test edilmesi hakkında ne düşünüyorsun?
+~ It's a difficult question, but I think it should only be done when there's no alternative. | Zor bir soru, ama bence sadece başka bir seçenek olmadığında yapılmalı.
++ Many scientists would agree. | Pek çok bilim insanı katılırdı.
+? Were you good at science at school? | Okulda fen derslerinde iyi miydin?
+~ I was good at physics, but I found chemistry really hard. | Fizikte iyiydim ama kimyayı gerçekten zor buldum.
++ You're not alone there! | Bu konuda yalnız değilsin!
+? If scientists could discover one thing in your lifetime, what would you choose? | Bilim insanları senin ömründe tek bir şey keşfedebilseydi neyi seçerdin?
+~ I'd choose a cure for cancer. | Kanserin tedavisini seçerdim.
++ Let's hope it happens soon. Thank you for joining us! | Umalım ki yakında olur. Bize katıldığın için teşekkürler!
+`});
+
+C({u:'u20',who:'Sophie',av:'👩🏼‍💼',pitch:1.1,t:'Estate agent',tr:'Emlakçı',role:'emlak danışmanı',goal:'Kiralık ev arıyorsun. Emlak danışmanı Sophie ne tür bir ev istediğini soruyor.',lines:`
+Hello, this is Sophie from Home Finders. You sent us an enquiry about renting a flat? | Merhaba, Home Finders'tan Sophie. Kiralık daire için bize talep göndermişsiniz?
+? What kind of place are you looking for? | Nasıl bir yer arıyorsunuz?
+~ I'm looking for a one-bedroom flat with a balcony. | Balkonlu, tek yatak odalı bir daire arıyorum.
++ We've got a few of those. | Bunlardan birkaç tane var.
+? Would you prefer to live in the city centre or in the suburbs? | Şehir merkezinde mi banliyöde mi yaşamayı tercih edersiniz?
+~ I'd prefer the suburbs, because it's quieter and there's more green space. | Banliyöyü tercih ederim, çünkü daha sessiz ve daha çok yeşil alan var.
++ Good choice for peace and quiet. | Huzur ve sessizlik için iyi seçim.
+? What's your maximum budget per month? | Aylık en fazla bütçeniz ne?
+~ My maximum budget is about nine hundred pounds a month, including bills. | En fazla bütçem faturalar dahil ayda yaklaşık dokuz yüz sterlin.
++ That's possible in some areas. | Bazı bölgelerde bu mümkün.
+? Is it important to be close to public transport? | Toplu taşımaya yakın olmak önemli mi?
+~ Yes, it's essential, because I don't have a car. | Evet, şart, çünkü arabam yok.
++ Understood. | Anlaşıldı.
+? When would you like to move in? | Ne zaman taşınmak istersiniz?
+~ I'd like to move in at the beginning of next month. | Gelecek ayın başında taşınmak isterim.
++ Perfect. I'll arrange some viewings for this weekend. | Mükemmel. Bu hafta sonu için birkaç ev gezisi ayarlayacağım.
+`});
+
+C({u:'u21',who:'Emma',av:'👩🏻‍🦱',pitch:1.15,t:'A friend in need',tr:'Zor gününde bir arkadaş',role:'zor bir hafta geçiren arkadaşın',goal:'Arkadaşın Emma çok stresli bir hafta geçirdi ve seni aradı. Onu dinle, duygularını anlat ve tavsiye ver.',lines:`
+Hi… sorry to call so late. I've had an awful week, and I just needed someone to talk to. | Selam… bu kadar geç aradığım için kusura bakma. Berbat bir hafta geçirdim, sadece konuşacak birine ihtiyacım vardı.
+? Have you ever felt completely overwhelmed? | Hiç tamamen bunalmış hissettin mi?
+~ Yes, definitely. Last year I felt overwhelmed when I was changing jobs. | Evet, kesinlikle. Geçen yıl iş değiştirirken bunalmış hissetmiştim.
++ So it's not just me. | Demek sadece ben değilim.
+? What do you do when you feel down? | Moralin bozuk olduğunda ne yaparsın?
+~ I usually go for a long walk or talk to a close friend. | Genelde uzun bir yürüyüşe çıkarım ya da yakın bir arkadaşımla konuşurum.
++ That's what I'm doing now, I suppose. | Sanırım şu an yaptığım da bu.
+? How do you deal with arguments with friends? | Arkadaşlarınla tartışmalarla nasıl başa çıkarsın?
+~ I try to calm down first and then talk about it honestly. | Önce sakinleşmeye, sonra dürüstçe konuşmaya çalışırım.
++ That's very mature. | Çok olgunca.
+? What do you think makes a good friend? | Sence iyi bir arkadaşı ne iyi yapar?
+~ A good friend is someone who listens and is always there for you. | İyi bir arkadaş dinleyen ve her zaman yanında olan kişidir.
++ Like you right now. | Şu an senin gibi.
+? What would you advise me to do this weekend? | Bu hafta sonu ne yapmamı tavsiye edersin?
+~ I think you should switch off your phone, get some rest and do something you enjoy. | Bence telefonunu kapatmalı, dinlenmeli ve sevdiğin bir şey yapmalısın.
++ You're right. Thank you so much – I feel much better now. | Haklısın. Çok teşekkür ederim, şimdi çok daha iyi hissediyorum.
+`});
+
+C({u:'u22',who:'Receptionist',av:'🛎️',pitch:1.05,t:'Hotel complaint',tr:'Otelde şikâyet',role:'otel resepsiyonisti',goal:'Kaldığın otel odasında sorunlar var. Resepsiyona gidip şikâyet ediyor ve bir çözüm istiyorsun.',lines:`
+Good evening, sir. How can I help you? | İyi akşamlar efendim. Size nasıl yardımcı olabilirim?
+? What seems to be the problem? | Sorun nedir?
+~ I'm afraid there's a problem with my room. The air conditioning doesn't work. | Korkarım odamla ilgili bir sorun var. Klima çalışmıyor.
++ Oh dear, I do apologise. | Ah, çok özür dilerim.
+? When did you first notice the problem? | Sorunu ilk ne zaman fark ettiniz?
+~ I noticed it as soon as I checked in, and I reported it this morning. | Giriş yapar yapmaz fark ettim ve bu sabah bildirdim.
++ I'm sorry nobody dealt with it. | Kimsenin ilgilenmediği için üzgünüm.
+? Is there anything else wrong with the room? | Odada başka bir sorun var mı?
+~ Yes, it's also very noisy because it's next to the lift. | Evet, asansörün yanında olduğu için çok da gürültülü.
++ I understand. | Anlıyorum.
+? We could move you to another room or give you a discount. Which would you prefer? | Sizi başka bir odaya taşıyabiliriz ya da indirim yapabiliriz. Hangisini tercih edersiniz?
+~ I'd prefer to move to a quieter room, please. | Daha sessiz bir odaya taşınmayı tercih ederim, lütfen.
++ Certainly. | Elbette.
+? Is there anything else I can do for you? | Sizin için yapabileceğim başka bir şey var mı?
+~ No, that's all, thank you for your help. | Hayır, hepsi bu, yardımınız için teşekkürler.
++ You're welcome. Here's your new key – room 512. Enjoy the rest of your stay. | Rica ederim. Yeni anahtarınız: oda 512. Konaklamanızın geri kalanının tadını çıkarın.
+`});
+
+C({u:'u23',who:'Mr Lee',av:'🧑🏻‍⚖️',pitch:0.9,t:'Debate club',tr:'Münazara kulübü',role:'münazara kulübünün moderatörü',goal:'Münazara kulübündesin. Moderatör Mr Lee senden tartışmalı konularda görüşünü savunmanı istiyor.',lines:`
+Welcome to tonight's debate. Remember: give your opinion and support it with reasons. | Bu akşamki münazaraya hoş geldiniz. Unutmayın: görüşünüzü söyleyin ve gerekçelerle destekleyin.
+? First topic: should homework be banned in primary schools? | İlk konu: ilkokullarda ödev yasaklanmalı mı?
+~ In my opinion, homework shouldn't be banned, but there should be much less of it. | Bence ödev yasaklanmamalı ama çok daha az olmalı.
++ Interesting position. | İlginç bir tutum.
+? Why do you think that? | Neden böyle düşünüyorsun?
+~ Because children need time to play, but a little homework helps them become independent. | Çünkü çocukların oynamaya zamana ihtiyacı var ama biraz ödev bağımsız olmalarına yardım eder.
++ Good reasoning. | Güzel gerekçe.
+? What would someone who disagrees with you say? | Sana katılmayan biri ne derdi?
+~ They might say that homework causes stress and doesn't improve results. | Ödevin stres yarattığını ve sonuçları iyileştirmediğini söyleyebilirler.
++ Fair enough. | Haklı.
+? Next topic: should social media be banned for under-sixteens? | Sıradaki konu: on altı yaş altına sosyal medya yasaklanmalı mı?
+~ I'm in favour of a ban, because social media can damage young people's mental health. | Yasaktan yanayım, çünkü sosyal medya gençlerin ruh sağlığına zarar verebilir.
++ A strong opinion. | Güçlü bir görüş.
+? Finally, can you sum up your main argument in one sentence? | Son olarak, ana argümanını tek cümleyle özetler misin?
+~ To sum up, we should protect children while still giving them some independence. | Özetle, çocukları korurken onlara biraz da bağımsızlık tanımalıyız.
++ Very well argued. Thank you – let's hear from the other side! | Çok iyi savundun. Teşekkürler, şimdi karşı tarafı dinleyelim!
+`});
+
+C({u:'u24',who:'Mr Harris',av:'👨🏻‍💼',pitch:0.85,t:'Project update call',tr:'Proje durum toplantısı',role:'yöneticin',goal:'Yöneticin Mr Harris projenin durumunu sormak için seni arıyor. Profesyonel ve resmî bir dil kullan.',lines:`
+Good morning, Emir. Have you got a moment to discuss the project? | Günaydın Emir. Projeyi konuşmak için bir dakikan var mı?
+? Could you give me a quick update on where we are? | Nerede olduğumuza dair kısa bir bilgi verebilir misin?
+~ Of course. We've finished the design, and we're now working on the testing phase. | Tabii. Tasarımı bitirdik, şimdi test aşaması üzerinde çalışıyoruz.
++ Good to hear. | Bunu duymak güzel.
+? Are there any problems I should be aware of? | Haberdar olmam gereken sorunlar var mı?
+~ Unfortunately, there's a slight delay, because one of the suppliers hasn't delivered yet. | Ne yazık ki ufak bir gecikme var, çünkü tedarikçilerden biri henüz teslim etmedi.
++ I see. | Anlıyorum.
+? What do you suggest we do about it? | Bu konuda ne yapmamızı önerirsin?
+~ I suggest we contact the supplier today and postpone the launch by one week if necessary. | Bugün tedarikçiyle iletişime geçmemizi ve gerekirse lansmanı bir hafta ertelememizi öneririm.
++ That sounds sensible. | Mantıklı görünüyor.
+? Can we schedule a meeting with the team next week? When would suit you? | Gelecek hafta ekiple bir toplantı ayarlayabilir miyiz? Sana ne zaman uyar?
+~ Tuesday morning would suit me best, at around ten o'clock. | Bana en çok salı sabahı, saat on gibi uyar.
++ Tuesday at ten it is. | Salı saat onda o zaman.
+? Could you send me a short summary by email? | Bana e-postayla kısa bir özet gönderebilir misin?
+~ Certainly. I'll send it to you by the end of the day. | Elbette. Gün sonuna kadar gönderirim.
++ Excellent. Thanks, Emir – keep up the good work. | Harika. Teşekkürler Emir, iyi çalışmaya devam.
+`});
 </script>
 </body>
 </html>

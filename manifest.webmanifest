@@ -1,7 +1,7 @@
 {
- "name": "Emir's Way – İngilizce",
+ "name": "Emir's Way – İngilizce B2",
  "short_name": "Emir's Way",
- "description": "Emir'e özel, offline çalışan İngilizce A1 kursu",
+ "description": "Emir'e özel, offline çalışan İngilizce B2 kursu",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",

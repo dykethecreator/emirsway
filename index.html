@@ -2517,6 +2517,698 @@ sprechen3:[
 ]
 });
 
+/* ---- data/examples.js ---- */
+/* Her kelime için bir örnek cümle (kelimeyi farklı bir bağlamda görmek için).
+   Satır:  kelime | örnek cümle | Türkçe çeviri   — cümleler 12 kelimeyi geçmez. */
+const EXS={};function EX(u,t){EXS[u]=(EXS[u]||'')+t;}
+
+EX('u01',`
+reliable | She's the most reliable person in our team. | O, ekibimizdeki en güvenilir kişi.
+outgoing | My sister is so outgoing that she talks to everyone. | Kız kardeşim o kadar sosyal ki herkesle konuşur.
+shy | He was too shy to say hello. | Merhaba diyemeyecek kadar utangaçtı.
+confident | You need to sound confident in the interview. | Mülakatta kendinden emin görünmelisin.
+generous | It was very generous of you to pay for dinner. | Yemeğin parasını ödemen çok cömertçeydi.
+mean | Don't be mean to your little brother. | Küçük kardeşine kaba davranma.
+stubborn | My grandfather is too stubborn to change his mind. | Dedem fikrini değiştiremeyecek kadar inatçıdır.
+easy-going | Our new manager is really easy-going. | Yeni müdürümüz gerçekten rahat biri.
+ambitious | She's ambitious and wants to run her own company. | Hırslı biri ve kendi şirketini yönetmek istiyor.
+sensitive | Be careful what you say; he's very sensitive. | Ne söylediğine dikkat et, o çok hassastır.
+sensible | Taking an umbrella was a sensible decision. | Şemsiye almak mantıklı bir karardı.
+honest | To be honest, I didn't like the film. | Dürüst olmak gerekirse, filmi beğenmedim.
+arrogant | He seemed arrogant, but he was just nervous. | Kibirli görünüyordu ama sadece gergindi.
+impression | She made a great impression on her first day. | İlk gününde harika bir izlenim bıraktı.
+personality | It's her personality that I like most. | En çok sevdiğim şey onun kişiliği.
+behaviour | His behaviour at the party was unacceptable. | Partideki davranışı kabul edilemezdi.
+appearance | Don't judge people by their appearance. | İnsanları dış görünüşlerine göre yargılama.
+trait | Patience is his best trait. | Sabır onun en iyi özelliği.
+attitude | She has a very positive attitude to life. | Hayata karşı çok olumlu bir tutumu var.
+judge | It's too early to judge him. | Onu yargılamak için çok erken.
+seem | You seem tired today. | Bugün yorgun görünüyorsun.
+get on with | I get on with all my colleagues. | Tüm iş arkadaşlarımla iyi geçinirim.
+come across as | He comes across as rude, but he's actually kind. | Kaba biri izlenimi veriyor ama aslında nazik.
+self-confidence | Learning a language gave me more self-confidence. | Dil öğrenmek bana daha fazla özgüven verdi.
+at first sight | It was love at first sight. | İlk görüşte aşktı.
+deep down | Deep down, she knew he was right. | İçten içe onun haklı olduğunu biliyordu.
+introvert | As an introvert, I need time alone. | İçe dönük biri olarak yalnız kalmaya ihtiyacım var.
+extrovert | Extroverts usually enjoy big parties. | Dışa dönükler genelde büyük partilerden hoşlanır.
+`);
+
+EX('u02',`
+relative | We visit our relatives every summer. | Her yaz akrabalarımızı ziyaret ederiz.
+sibling | Do you have any siblings? | Kardeşin var mı?
+upbringing | She had a very strict upbringing. | Çok katı bir şekilde yetiştirildi.
+bring up | My grandmother brought me up. | Beni büyükannem büyüttü.
+look after | Can you look after my cat this weekend? | Bu hafta sonu kedime bakabilir misin?
+take after | Everyone says I take after my mother. | Herkes anneme çektiğimi söylüyor.
+grow up | I grew up in a small village. | Küçük bir köyde büyüdüm.
+fall out with | He fell out with his brother over money. | Para yüzünden erkek kardeşiyle bozuştu.
+make up | They argued, but they made up the next day. | Tartıştılar ama ertesi gün barıştılar.
+rely on | You can always rely on your family. | Ailene her zaman güvenebilirsin.
+generation | Three generations live in this house. | Bu evde üç kuşak yaşıyor.
+childhood | I had a very happy childhood. | Çok mutlu bir çocukluk geçirdim.
+in-laws | We're spending Christmas with my in-laws. | Noel'i kayın hısımlarımla geçiriyoruz.
+stepmother | My stepmother has always been kind to me. | Üvey annem bana hep iyi davrandı.
+only child | As an only child, I was never bored. | Tek çocuk olarak hiç sıkılmadım.
+twin | My twin brother and I look exactly alike. | İkiz kardeşim ve ben tıpatıp benziyoruz.
+close-knit | We're a close-knit family. | Birbirine çok bağlı bir aileyiz.
+strict | My parents were strict about homework. | Annemle babam ödev konusunda katıydı.
+supportive | My parents were very supportive when I changed jobs. | İş değiştirdiğimde ailem beni çok destekledi.
+independent | She became independent at eighteen. | On sekiz yaşında bağımsız oldu.
+bond | There's a strong bond between the two sisters. | İki kız kardeş arasında güçlü bir bağ var.
+argument | We had an argument about the holiday. | Tatil konusunda tartıştık.
+respect | I have a lot of respect for my grandparents. | Büyükannemle büyükbabama çok saygı duyarım.
+ancestor | My ancestors came from the Black Sea region. | Atalarım Karadeniz bölgesinden geliyordu.
+anniversary | It's my parents' wedding anniversary today. | Bugün annemle babamın evlilik yıl dönümü.
+engaged | My cousin got engaged last month. | Kuzenim geçen ay nişanlandı.
+divorce | Divorce is hard for the whole family. | Boşanma bütün aile için zordur.
+`);
+
+EX('u03',`
+settle down | He wants to settle down and have children. | Düzenini kurup çocuk sahibi olmak istiyor.
+give up | Don't give up now, you're nearly there. | Şimdi pes etme, neredeyse vardın.
+take up | She's taken up yoga to reduce stress. | Stresi azaltmak için yogaya başladı.
+lately | I haven't been sleeping well lately. | Son zamanlarda iyi uyuyamıyorum.
+recently | We've recently moved to a bigger flat. | Yakın zamanda daha büyük bir daireye taşındık.
+milestone | Turning thirty was a big milestone for me. | Otuz yaşına girmek benim için önemli bir aşamaydı.
+decision | Moving abroad was a difficult decision. | Yurt dışına taşınmak zor bir karardı.
+challenge | Learning German is a real challenge. | Almanca öğrenmek gerçek bir meydan okuma.
+habit | Checking my phone in bed is a bad habit. | Yatakta telefonuma bakmak kötü bir alışkanlık.
+routine | I need a new morning routine. | Yeni bir sabah rutinine ihtiyacım var.
+opportunity | This job is a great opportunity. | Bu iş harika bir fırsat.
+retirement | My father is enjoying his retirement. | Babam emekliliğinin tadını çıkarıyor.
+career change | At forty, she made a career change. | Kırk yaşında kariyer değiştirdi.
+adapt | Children adapt to new places quickly. | Çocuklar yeni yerlere çabuk uyum sağlar.
+struggle | I struggled with the language at first. | Başta dille zorlandım.
+manage to | I finally managed to find a flat. | Sonunda bir daire bulmayı başardım.
+get used to | I can't get used to the cold weather. | Soğuk havaya alışamıyorum.
+homesick | I felt homesick during my first winter abroad. | Yurt dışındaki ilk kışımda memleketimi özledim.
+fresh start | A new city felt like a fresh start. | Yeni bir şehir yeni bir başlangıç gibi geldi.
+turning point | Losing my job was a turning point. | İşimi kaybetmek bir dönüm noktasıydı.
+look forward to | I'm looking forward to seeing you. | Seni görmeyi dört gözle bekliyorum.
+lifestyle | He changed his lifestyle after the operation. | Ameliyattan sonra yaşam tarzını değiştirdi.
+overwhelmed | I felt overwhelmed by all the changes. | Bütün değişikliklerden bunalmış hissettim.
+gradually | Gradually, things got easier. | Yavaş yavaş işler kolaylaştı.
+ever since | We've been friends ever since. | O zamandan beri arkadaşız.
+abroad | Have you ever lived abroad? | Hiç yurt dışında yaşadın mı?
+`);
+
+EX('u04',`
+remind | This song reminds me of my school days. | Bu şarkı bana okul günlerimi hatırlatıyor.
+memory | I have a terrible memory for names. | İsimler konusunda hafızam berbattır.
+nostalgic | Old photos always make me feel nostalgic. | Eski fotoğraflar beni hep nostaljik yapar.
+vivid | I have vivid memories of that summer. | O yaza dair canlı anılarım var.
+vague | I only have a vague memory of my grandfather. | Dedemle ilgili sadece belirsiz bir anım var.
+recall | I can't recall where I put my keys. | Anahtarlarımı nereye koyduğumu hatırlayamıyorum.
+regret | I regret not learning to swim. | Yüzme öğrenmediğime pişmanım.
+incident | Nobody talked about the incident again. | Olay hakkında bir daha kimse konuşmadı.
+souvenir | I bought a small souvenir in Rome. | Roma'da küçük bir hatıra eşya aldım.
+hometown | I go back to my hometown twice a year. | Memleketime yılda iki kez dönerim.
+teenager | As a teenager, I was very shy. | Ergenken çok utangaçtım.
+used to | We used to play in the street every evening. | Her akşam sokakta oynardık.
+by the time | By the time we arrived, the film had started. | Biz vardığımızda film başlamıştı.
+at that time | At that time, we didn't have a car. | O zamanlar arabamız yoktu.
+in the end | In the end, we decided to stay at home. | Sonunda evde kalmaya karar verdik.
+eventually | He eventually found his old diary. | Sonunda eski günlüğünü buldu.
+suddenly | Suddenly, all the lights went out. | Aniden bütün ışıklar söndü.
+meanwhile | Meanwhile, my brother was cooking dinner. | Bu arada erkek kardeşim akşam yemeği yapıyordu.
+realise | I didn't realise how much I missed home. | Evi ne kadar özlediğimin farkında değildim.
+bump into | I bumped into my old teacher yesterday. | Dün eski öğretmenime tesadüfen rastladım.
+old-fashioned | My grandmother's kitchen is very old-fashioned. | Büyükannemin mutfağı çok eski moda.
+look back on | I look back on my school years with a smile. | Okul yıllarıma gülümseyerek bakıyorum.
+childhood friend | My best friend is a childhood friend. | En iyi arkadaşım bir çocukluk arkadaşı.
+treasure | I treasure every letter my mother wrote. | Annemin yazdığı her mektubu saklıyorum.
+photo album | We looked through the old photo album together. | Eski fotoğraf albümüne birlikte baktık.
+`);
+
+EX('u05',`
+apply for | I've applied for three jobs this week. | Bu hafta üç işe başvurdum.
+CV | Please send your CV by Friday. | Lütfen özgeçmişinizi cumaya kadar gönderin.
+interview | I've got a job interview tomorrow morning. | Yarın sabah bir iş görüşmem var.
+candidate | She was the best candidate for the job. | İş için en iyi aday oydu.
+salary | The salary is good, but the hours are long. | Maaş iyi ama çalışma saatleri uzun.
+promotion | He got a promotion after only one year. | Sadece bir yıl sonra terfi aldı.
+deadline | The deadline for the report is Monday. | Raporun son teslim tarihi pazartesi.
+experience | Do you have any experience in sales? | Satış alanında deneyiminiz var mı?
+qualification | You need a teaching qualification for this job. | Bu iş için öğretmenlik diploması gerekiyor.
+skill | Communication is the most important skill. | İletişim en önemli beceridir.
+employer | My employer pays for my German course. | İşverenim Almanca kursumun parasını ödüyor.
+employee | The company has five hundred employees. | Şirketin beş yüz çalışanı var.
+resign | She resigned because of the stress. | Stres yüzünden istifa etti.
+hire | We're hiring two new developers. | İki yeni geliştirici işe alıyoruz.
+fire | He was fired for being late every day. | Her gün geç kaldığı için kovuldu.
+earn | How much do nurses earn here? | Burada hemşireler ne kadar kazanıyor?
+in charge of | Who's in charge of the new project? | Yeni projeden kim sorumlu?
+workload | My workload has doubled this month. | Bu ay iş yüküm iki katına çıktı.
+overtime | I worked ten hours of overtime last week. | Geçen hafta on saat fazla mesai yaptım.
+freelance | She works as a freelance designer. | Serbest tasarımcı olarak çalışıyor.
+job hunting | Job hunting can be exhausting. | İş aramak yorucu olabilir.
+burnout | Too much overtime can lead to burnout. | Çok fazla mesai tükenmişliğe yol açabilir.
+negotiate | You should negotiate a higher salary. | Daha yüksek bir maaş için pazarlık etmelisin.
+background | He has a background in engineering. | Mühendislik altyapısı var.
+reference | My old boss gave me a great reference. | Eski patronum bana harika bir referans verdi.
+full-time | I'd prefer a full-time job. | Tam zamanlı bir işi tercih ederim.
+`);
+
+EX('u06',`
+artificial intelligence | Artificial intelligence is changing every industry. | Yapay zekâ her sektörü değiştiriyor.
+automation | Automation has replaced many factory jobs. | Otomasyon birçok fabrika işinin yerini aldı.
+replace | Robots will never replace good teachers. | Robotlar iyi öğretmenlerin yerini asla tutamaz.
+innovation | The company is famous for innovation. | Şirket yenilikçiliğiyle ünlü.
+efficient | The new system is much more efficient. | Yeni sistem çok daha verimli.
+productivity | Working from home increased my productivity. | Evden çalışmak verimliliğimi artırdı.
+retrain | Many workers will need to retrain. | Birçok çalışanın yeniden eğitim alması gerekecek.
+predict | Nobody can predict the future of work. | İşin geleceğini kimse tahmin edemez.
+prediction | His prediction turned out to be wrong. | Tahmini yanlış çıktı.
+likely | It's likely that more people will work remotely. | Daha fazla insanın uzaktan çalışması muhtemel.
+unlikely | It's unlikely that robots will take every job. | Robotların her işi alması pek olası değil.
+be bound to | Prices are bound to go up next year. | Fiyatlar seneye kesinlikle artacak.
+in the long run | In the long run, technology creates new jobs. | Uzun vadede teknoloji yeni işler yaratır.
+workforce | Women make up half of the workforce. | İşgücünün yarısını kadınlar oluşturuyor.
+unemployment | Unemployment is rising among young people. | Gençler arasında işsizlik artıyor.
+flexible | I need flexible working hours. | Esnek çalışma saatlerine ihtiyacım var.
+commute | My daily commute takes an hour. | Günlük işe gidip gelmem bir saat sürüyor.
+work-life balance | A four-day week improves work-life balance. | Dört günlük çalışma haftası iş-özel hayat dengesini iyileştirir.
+outdated | Our computers are completely outdated. | Bilgisayarlarımız tamamen eskimiş.
+benefit | One benefit of remote work is saving time. | Uzaktan çalışmanın bir faydası zaman kazanmak.
+drawback | The main drawback is feeling lonely. | Başlıca dezavantajı yalnız hissetmek.
+threat | Some see AI as a threat to their jobs. | Bazıları yapay zekâyı işleri için bir tehdit olarak görüyor.
+take over | A bigger company took over our firm. | Daha büyük bir şirket firmamızı devraldı.
+keep up with | I read the news daily to keep up with politics. | Siyaseti takip etmek için her gün haberleri okurum.
+by then | I'll be fifty by then. | O zamana kadar elli yaşında olacağım.
+cutting-edge | They use cutting-edge software. | En son teknoloji yazılım kullanıyorlar.
+`);
+
+EX('u07',`
+degree | She has a degree in economics. | Ekonomi diploması var.
+tuition fees | Tuition fees have gone up again. | Öğrenim ücretleri yine arttı.
+scholarship | He won a scholarship to study in London. | Londra'da okumak için burs kazandı.
+graduate | I graduated from university in 2020. | Üniversiteden 2020'de mezun oldum.
+undergraduate | Most undergraduates live on campus. | Lisans öğrencilerinin çoğu kampüste yaşıyor.
+lecture | The lecture starts at nine o'clock. | Ders saat dokuzda başlıyor.
+lecturer | Our lecturer explains everything clearly. | Öğretim görevlimiz her şeyi açıkça anlatıyor.
+assignment | I have to finish this assignment tonight. | Bu ödevi bu gece bitirmem gerekiyor.
+essay | We have to write an essay on climate change. | İklim değişikliği üzerine bir kompozisyon yazmamız gerekiyor.
+revise | I need to revise for my exams. | Sınavlarım için tekrar yapmam gerekiyor.
+cheat | He was caught cheating in the exam. | Sınavda kopya çekerken yakalandı.
+fail | Don't worry if you fail the first time. | İlk seferde kalırsan endişelenme.
+take an exam | I'm taking an exam next Tuesday. | Gelecek salı sınava giriyorum.
+compulsory | English is compulsory at our school. | Okulumuzda İngilizce zorunlu.
+optional | Music is an optional subject. | Müzik seçmeli bir ders.
+be supposed to | You're supposed to hand it in today. | Onu bugün teslim etmen gerekiyor.
+be allowed to | We aren't allowed to use phones in class. | Derste telefon kullanmamıza izin verilmiyor.
+plagiarism | Plagiarism is taken very seriously here. | Burada intihal çok ciddiye alınır.
+curriculum | The curriculum includes computer science. | Müfredatta bilgisayar bilimi de var.
+attend | All students must attend the first lecture. | Bütün öğrenciler ilk derse katılmak zorunda.
+term | The new term starts in September. | Yeni dönem eylülde başlıyor.
+knowledge | Reading improves your general knowledge. | Okumak genel kültürünü geliştirir.
+self-study | I learnt Spanish through self-study. | İspanyolcayı kendi kendime çalışarak öğrendim.
+skip | I never skip my morning classes. | Sabah derslerimi asla asmam.
+academic | Her academic results are excellent. | Akademik sonuçları mükemmel.
+hand in | Please hand in your essays by Friday. | Lütfen kompozisyonlarınızı cumaya kadar teslim edin.
+`);
+
+EX('u08',`
+diet | I'm trying to eat a healthier diet. | Daha sağlıklı beslenmeye çalışıyorum.
+nutrition | Good nutrition is important for children. | İyi beslenme çocuklar için önemlidir.
+balanced | A balanced diet includes fruit and vegetables. | Dengeli beslenme meyve ve sebze içerir.
+processed food | Processed food often contains too much salt. | İşlenmiş gıda genelde çok fazla tuz içerir.
+calorie | This salad has fewer calories than a burger. | Bu salatada bir burgerden daha az kalori var.
+exercise | Regular exercise helps you sleep better. | Düzenli egzersiz daha iyi uyumana yardım eder.
+work out | She works out at the gym before work. | İşten önce spor salonunda çalışır.
+cut down on | I'm trying to cut down on sugar. | Şekeri azaltmaya çalışıyorum.
+anxiety | Exercise can reduce anxiety. | Egzersiz kaygıyı azaltabilir.
+mental health | Mental health is as important as physical health. | Ruh sağlığı fiziksel sağlık kadar önemlidir.
+well-being | Walking in nature improves our well-being. | Doğada yürümek iyi oluşumuzu artırır.
+sedentary | Office workers often have a sedentary lifestyle. | Ofis çalışanlarının genelde hareketsiz bir yaşamı vardır.
+avoid | Try to avoid eating late at night. | Gece geç saatte yemekten kaçınmaya çalış.
+recover | It took me two weeks to recover from the flu. | Gripten iyileşmem iki hafta sürdü.
+symptom | A high temperature is a common symptom. | Yüksek ateş yaygın bir belirtidir.
+injury | He missed the match because of an injury. | Sakatlık yüzünden maçı kaçırdı.
+prescription | You need a prescription for these tablets. | Bu tabletler için reçete gerekiyor.
+treatment | The treatment worked very well. | Tedavi çok iyi işe yaradı.
+addicted | Many teenagers are addicted to their phones. | Birçok genç telefonuna bağımlı.
+fit | She's very fit because she cycles everywhere. | Her yere bisikletle gittiği için çok formda.
+overweight | The doctor said I was slightly overweight. | Doktor biraz kilolu olduğumu söyledi.
+can't stand | I can't stand going to the gym. | Spor salonuna gitmeye hiç dayanamam.
+be keen on | I'm not very keen on running. | Koşmaya pek meraklı değilim.
+immune system | Sleep helps your immune system. | Uyku bağışıklık sistemine yardım eder.
+lack of sleep | Lack of sleep makes me grumpy. | Uyku eksikliği beni huysuz yapıyor.
+junk food | I eat too much junk food when I'm stressed. | Stresliyken çok fazla abur cubur yiyorum.
+worth | It's worth walking to work. | İşe yürüyerek gitmeye değer.
+`);
+
+EX('u09',`
+climate change | Climate change affects everyone on the planet. | İklim değişikliği gezegendeki herkesi etkiliyor.
+global warming | Global warming is melting the ice. | Küresel ısınma buzları eritiyor.
+pollution | Air pollution is a big problem in Istanbul. | Hava kirliliği İstanbul'da büyük bir sorun.
+emissions | Cars produce a lot of emissions. | Arabalar çok fazla emisyon üretiyor.
+carbon footprint | Eating less meat reduces your carbon footprint. | Daha az et yemek karbon ayak izini azaltır.
+renewable energy | Renewable energy is getting cheaper. | Yenilenebilir enerji ucuzluyor.
+fossil fuel | We need to stop using fossil fuels. | Fosil yakıt kullanmayı bırakmalıyız.
+recycle | We recycle all our glass and paper. | Bütün cam ve kâğıtlarımızı geri dönüştürüyoruz.
+waste | Food waste is a huge problem. | Gıda israfı büyük bir sorun.
+endangered | Pandas are no longer endangered. | Pandaların nesli artık tükenmekte değil.
+species | Many species are losing their habitat. | Birçok tür yaşam alanını kaybediyor.
+habitat | Forests are the natural habitat of bears. | Ormanlar ayıların doğal yaşam alanı.
+drought | The drought destroyed the crops. | Kuraklık ekinleri yok etti.
+flood | The flood damaged hundreds of homes. | Sel yüzlerce eve zarar verdi.
+sustainable | We need a more sustainable lifestyle. | Daha sürdürülebilir bir yaşam tarzına ihtiyacımız var.
+environmentally friendly | These bags are environmentally friendly. | Bu çantalar çevre dostu.
+reduce | We must reduce plastic waste. | Plastik atığı azaltmalıyız.
+protect | We should protect the oceans. | Okyanusları korumalıyız.
+destroy | Fires destroyed large parts of the forest. | Yangınlar ormanın büyük kısmını yok etti.
+run out of | We'll run out of clean water one day. | Bir gün temiz suyumuz tükenecek.
+unless | Nothing will change unless we act now. | Şimdi harekete geçmezsek hiçbir şey değişmeyecek.
+as long as | You can borrow my bike as long as you return it. | Geri getirdiğin sürece bisikletimi ödünç alabilirsin.
+in case | Take some water in case you get thirsty. | Susarsın diye yanına biraz su al.
+throw away | Don't throw away plastic bottles. | Plastik şişeleri çöpe atma.
+extinct | Dinosaurs became extinct millions of years ago. | Dinozorların nesli milyonlarca yıl önce tükendi.
+solar panel | We put solar panels on our roof. | Çatımıza güneş panelleri taktık.
+`);
+
+EX('u10',`
+dream | My dream is to live by the sea. | Hayalim deniz kenarında yaşamak.
+ambition | Her ambition is to become a pilot. | En büyük hedefi pilot olmak.
+win the lottery | If I won the lottery, I'd travel the world. | Piyangoyu kazansaydım dünyayı gezerdim.
+fortune | He made a fortune selling software. | Yazılım satarak servet yaptı.
+wealthy | They live in a wealthy neighbourhood. | Varlıklı bir mahallede yaşıyorlar.
+luxury | A week in a luxury hotel would be amazing. | Lüks bir otelde bir hafta harika olurdu.
+afford | I can't afford a new car right now. | Şu an yeni bir arabaya param yetmez.
+wish | I wish I had more free time. | Keşke daha çok boş vaktim olsa.
+if only | If only I could speak five languages! | Keşke beş dil konuşabilsem!
+would rather | I'd rather stay at home tonight. | Bu akşam evde kalmayı tercih ederim.
+imagine | Imagine you could fly. Where would you go? | Uçabildiğini hayal et. Nereye giderdin?
+suppose | Suppose you lost your phone. What would you do? | Telefonunu kaybettiğini farz et. Ne yapardın?
+genuinely | I'm genuinely happy for you. | Senin adına gerçekten mutluyum.
+realistic | Is your plan realistic? | Planın gerçekçi mi?
+unrealistic | Becoming rich in a year is unrealistic. | Bir yılda zengin olmak gerçekçi değil.
+bucket list | Seeing the Northern Lights is on my bucket list. | Kuzey Işıklarını görmek listemde var.
+fulfil | She finally fulfilled her dream of visiting Japan. | Sonunda Japonya'yı ziyaret etme hayalini gerçekleştirdi.
+achieve | You can achieve anything if you work hard. | Çok çalışırsan her şeyi başarabilirsin.
+goal | My goal is to pass the B2 exam. | Hedefim B2 sınavını geçmek.
+priority | My family is my top priority. | Ailem benim en büyük önceliğim.
+envy | I envy people who can draw. | Resim çizebilen insanlara imreniyorum.
+daydream | I often daydream during long meetings. | Uzun toplantılarda sık sık dalıp gidiyorum.
+quit | He quit his job to travel. | Seyahat etmek için işini bıraktı.
+career break | She took a career break to look after her children. | Çocuklarına bakmak için kariyerine ara verdi.
+sail | One day I'd like to sail around Greece. | Bir gün Yunanistan çevresinde yelkenliyle gezmek isterim.
+`);
+
+EX('u11',`
+make a mistake | Everyone makes mistakes when learning a language. | Dil öğrenirken herkes hata yapar.
+blame | Don't blame yourself for what happened. | Olanlar için kendini suçlama.
+apologise | I apologised for being late. | Geç kaldığım için özür diledim.
+excuse | He always has an excuse for not doing his homework. | Ödevini yapmamak için hep bir bahanesi var.
+consequence | Every decision has consequences. | Her kararın sonuçları vardır.
+guilty | I felt guilty about forgetting her birthday. | Doğum gününü unuttuğum için suçlu hissettim.
+embarrassed | I was so embarrassed when I fell over. | Düştüğümde çok mahcup oldum.
+ashamed | He was ashamed of his behaviour. | Davranışından utanç duydu.
+disappointed | I was disappointed with my exam results. | Sınav sonuçlarım beni hayal kırıklığına uğrattı.
+misunderstanding | It was all a big misunderstanding. | Hepsi büyük bir yanlış anlaşılmaydı.
+on purpose | I didn't do it on purpose! | Bunu bilerek yapmadım!
+by accident | I deleted the file by accident. | Dosyayı kazara sildim.
+admit | He admitted that he had made a mistake. | Hata yaptığını kabul etti.
+deny | The minister denied all the accusations. | Bakan tüm suçlamaları reddetti.
+forgive | I'll never forgive him for lying. | Yalan söylediği için onu asla affetmeyeceğim.
+learn from | It's important to learn from your mistakes. | Hatalarından ders çıkarmak önemli.
+second chance | Everyone deserves a second chance. | Herkes ikinci bir şansı hak eder.
+in hindsight | In hindsight, I should have studied harder. | Şimdi geriye bakınca daha çok çalışmalıydım.
+careless | That was a careless mistake. | Bu dikkatsiz bir hataydı.
+let down | My old car never let me down. | Eski arabam beni hiç yarı yolda bırakmadı.
+mess up | I really messed up the presentation. | Sunumu gerçekten berbat ettim.
+oversleep | I overslept and missed the bus. | Uyuyakaldım ve otobüsü kaçırdım.
+fault | It wasn't your fault. | Senin hatan değildi.
+no point | There's no point in worrying about it now. | Şimdi bunu dert etmenin anlamı yok.
+`);
+
+EX('u12',`
+crime | Crime has fallen in our city. | Şehrimizde suç oranı düştü.
+criminal | The criminal escaped from the police. | Suçlu polisten kaçtı.
+burglary | There was a burglary next door last night. | Dün gece yan evde bir soygun oldu.
+burglar | The burglar came in through the window. | Hırsız pencereden girdi.
+shoplifting | Shoplifting is a problem in big stores. | Mağazadan hırsızlık büyük mağazalarda bir sorun.
+fraud | He was arrested for credit card fraud. | Kredi kartı dolandırıcılığından tutuklandı.
+witness | The witness described the man to the police. | Tanık adamı polise tarif etti.
+victim | The victim was taken to hospital. | Mağdur hastaneye kaldırıldı.
+suspect | The police have arrested a suspect. | Polis bir şüpheliyi tutukladı.
+evidence | There wasn't enough evidence to prove it. | Bunu kanıtlamak için yeterli delil yoktu.
+arrest | They arrested him at the airport. | Onu havalimanında tutukladılar.
+charge | He was charged with theft. | Hırsızlıkla suçlandı.
+sentence | She received a two-year sentence. | İki yıl hapis cezası aldı.
+prison | He spent five years in prison. | Beş yılını hapishanede geçirdi.
+fine | I got a fine for parking there. | Oraya park ettiğim için para cezası yedim.
+court | The case will go to court next month. | Dava gelecek ay mahkemeye gidecek.
+trial | The trial lasted three weeks. | Duruşma üç hafta sürdü.
+innocent | He says he's innocent. | Masum olduğunu söylüyor.
+steal | Someone stole my wallet on the bus. | Biri otobüste cüzdanımı çaldı.
+break into | Thieves broke into the shop at night. | Hırsızlar gece dükkâna zorla girdi.
+get away with | You won't get away with this! | Bu yaptığın yanına kalmayacak!
+investigate | The police are investigating the case. | Polis davayı soruşturuyor.
+security camera | The security camera recorded everything. | Güvenlik kamerası her şeyi kaydetti.
+justice | The family just wants justice. | Aile sadece adalet istiyor.
+punishment | Is prison the best punishment? | Hapis en iyi ceza mı?
+law | Everyone must obey the law. | Herkes yasaya uymak zorunda.
+burgle | Our house was burgled while we were away. | Biz yokken evimiz soyuldu.
+`);
+
+/* ---- data/examples2.js ---- */
+EX('u13',`
+headline | The headline was about the election. | Manşet seçimle ilgiliydi.
+article | I read an interesting article about sleep. | Uyku hakkında ilginç bir makale okudum.
+journalist | She works as a journalist for a national paper. | Ulusal bir gazetede gazeteci olarak çalışıyor.
+reporter | The reporter asked the minister a difficult question. | Muhabir bakana zor bir soru sordu.
+editor | The editor decided not to publish the story. | Editör haberi yayımlamamaya karar verdi.
+source | Always check the source of the information. | Bilginin kaynağını her zaman kontrol et.
+coverage | The match got a lot of TV coverage. | Maç televizyonda çok fazla yer aldı.
+breaking news | We interrupt this programme for breaking news. | Son dakika haberi için bu programa ara veriyoruz.
+fake news | Fake news spreads faster than real news. | Sahte haberler gerçek haberlerden daha hızlı yayılır.
+press | The press was not allowed into the meeting. | Basının toplantıya girmesine izin verilmedi.
+social media | I spend too much time on social media. | Sosyal medyada çok fazla zaman geçiriyorum.
+influencer | Influencers are paid to advertise products. | Fenomenlere ürünlerin reklamını yapmaları için para ödeniyor.
+biased | That newspaper is clearly biased. | O gazete açıkça taraflı.
+accurate | Is this information accurate? | Bu bilgi doğru mu?
+mislead | The advert was designed to mislead people. | Reklam insanları yanıltmak için tasarlanmıştı.
+misleading | The title of the article is misleading. | Makalenin başlığı yanıltıcı.
+claim | He claims that he saw a UFO. | Bir UFO gördüğünü iddia ediyor.
+announce | The company announced its new phone today. | Şirket bugün yeni telefonunu duyurdu.
+publish | The results will be published next week. | Sonuçlar gelecek hafta yayımlanacak.
+go viral | Her video went viral overnight. | Videosu bir gecede viral oldu.
+broadcast | The concert will be broadcast live. | Konser canlı yayınlanacak.
+current affairs | I like programmes about current affairs. | Güncel olaylarla ilgili programları severim.
+according to | According to the report, prices will rise. | Rapora göre fiyatlar artacak.
+censorship | Censorship limits freedom of speech. | Sansür ifade özgürlüğünü kısıtlar.
+subscription | I cancelled my newspaper subscription. | Gazete aboneliğimi iptal ettim.
+`);
+
+EX('u14',`
+advertisement | I saw an advertisement for a new phone. | Yeni bir telefonun reklamını gördüm.
+commercial | That commercial is on TV every five minutes. | O reklam her beş dakikada bir televizyonda.
+brand | Which brand of coffee do you prefer? | Hangi marka kahveyi tercih edersin?
+slogan | Everyone remembers that slogan. | Herkes o sloganı hatırlıyor.
+consumer | Consumers want cheaper products. | Tüketiciler daha ucuz ürünler istiyor.
+target audience | The target audience is young people. | Hedef kitle gençler.
+persuade | She persuaded me to buy the expensive one. | Beni pahalı olanı almaya ikna etti.
+convince | I'm not convinced that it works. | İşe yaradığına ikna olmadım.
+recommend | Can you recommend a good restaurant? | İyi bir restoran tavsiye edebilir misin?
+suggest | I suggest we meet at six. | Altıda buluşmamızı öneririm.
+warn | I warned him not to sign the contract. | Onu sözleşmeyi imzalamaması için uyardım.
+advise | The doctor advised me to rest. | Doktor bana dinlenmemi tavsiye etti.
+refuse | He refused to pay for the broken glass. | Kırılan bardağın parasını ödemeyi reddetti.
+offer | They offered me a free trial. | Bana ücretsiz deneme teklif ettiler.
+promise | I promise I'll call you tomorrow. | Yarın seni arayacağıma söz veriyorum.
+encourage | My teacher encouraged me to write. | Öğretmenim beni yazmaya teşvik etti.
+campaign | The campaign was a huge success. | Kampanya büyük bir başarıydı.
+sponsor | A bank sponsors the football team. | Futbol takımının sponsoru bir banka.
+catchy | The advert has a really catchy song. | Reklamın çok akılda kalıcı bir şarkısı var.
+eye-catching | The poster is bright and eye-catching. | Afiş parlak ve göz alıcı.
+manipulate | Some adverts manipulate our emotions. | Bazı reklamlar duygularımızı manipüle ediyor.
+fall for | I can't believe I fell for that trick. | O numaraya kandığıma inanamıyorum.
+in favour of | I'm in favour of banning junk food adverts. | Abur cubur reklamlarının yasaklanmasından yanayım.
+pay back | I'll pay you back next week. | Sana gelecek hafta geri öderim.
+launch | They're launching a new product in May. | Mayısta yeni bir ürünü piyasaya sürüyorlar.
+`);
+
+EX('u15',`
+device | Turn off all your devices before the exam. | Sınavdan önce bütün cihazlarını kapat.
+gadget | He loves buying the latest gadgets. | En yeni aletleri almaya bayılır.
+software | You need to update the software. | Yazılımı güncellemen gerekiyor.
+hardware | The problem is with the hardware, not the software. | Sorun yazılımda değil, donanımda.
+update | My phone needs an update. | Telefonumun güncellemeye ihtiyacı var.
+upgrade | I'm saving up for an upgrade. | Bir yükseltme için para biriktiriyorum.
+storage | I've run out of storage on my phone. | Telefonumda depolama alanım bitti.
+data | Companies collect huge amounts of data. | Şirketler büyük miktarda veri topluyor.
+privacy | I'm worried about my privacy online. | İnternette gizliliğim konusunda endişeliyim.
+hack | Someone hacked my email account. | Biri e-posta hesabıma sızdı.
+password | Never share your password with anyone. | Şifreni asla kimseyle paylaşma.
+screen time | I want to reduce my screen time. | Ekran süremi azaltmak istiyorum.
+user-friendly | The app is very user-friendly. | Uygulama çok kullanıcı dostu.
+wireless | I bought wireless headphones. | Kablosuz kulaklık aldım.
+charger | Have you got a phone charger? | Telefon şarj aletin var mı?
+install | It only takes a minute to install the app. | Uygulamayı kurmak sadece bir dakika sürüyor.
+log in | I can't log in to my account. | Hesabıma giriş yapamıyorum.
+back up | Always back up your files. | Dosyalarını her zaman yedekle.
+crash | My laptop crashed and I lost everything. | Dizüstü bilgisayarım çöktü ve her şeyi kaybettim.
+browse | I was just browsing the internet. | Sadece internette geziniyordum.
+whose | That's the man whose car was stolen. | Arabası çalınan adam o.
+breakthrough | Scientists have made a major breakthrough. | Bilim insanları büyük bir buluş yaptı.
+cyberbullying | Cyberbullying is a serious problem in schools. | Siber zorbalık okullarda ciddi bir sorun.
+scam | That email is obviously a scam. | O e-posta açıkça bir dolandırıcılık.
+download | You can download the file for free. | Dosyayı ücretsiz indirebilirsin.
+`);
+
+EX('u16',`
+destination | Italy is a popular destination for tourists. | İtalya turistler için popüler bir varış yeri.
+itinerary | Our itinerary includes three cities. | Gezi programımızda üç şehir var.
+accommodation | Accommodation in London is very expensive. | Londra'da konaklama çok pahalı.
+backpacker | The hostel was full of backpackers. | Hostel sırt çantalı gezginlerle doluydu.
+sightseeing | We spent the whole day sightseeing. | Bütün günü gezip görerek geçirdik.
+off the beaten track | I prefer places off the beaten track. | Turistik olmayan yerleri tercih ederim.
+breathtaking | The sunset over the sea was breathtaking. | Denizin üzerindeki gün batımı nefes kesiciydi.
+remote | They live in a remote village. | Ücra bir köyde yaşıyorlar.
+landscape | The landscape in Cappadocia is unique. | Kapadokya'daki manzara eşsiz.
+jet lag | I always get jet lag after long flights. | Uzun uçuşlardan sonra hep saat farkı yorgunluğu yaşarım.
+customs | We waited an hour at customs. | Gümrükte bir saat bekledik.
+delay | There's a two-hour delay on our flight. | Uçuşumuzda iki saatlik rötar var.
+cancel | Our flight was cancelled because of the snow. | Uçuşumuz kar yüzünden iptal edildi.
+explore | We hired a car to explore the island. | Adayı keşfetmek için araba kiraladık.
+set off | We set off early in the morning. | Sabah erkenden yola çıktık.
+get lost | We got lost in the old town. | Eski şehirde kaybolduk.
+guidebook | The guidebook recommends this restaurant. | Rehber kitap bu restoranı öneriyor.
+local | Try the local food. | Yerel yemekleri dene.
+crowded | The beach was too crowded. | Plaj çok kalabalıktı.
+spectacular | The fireworks were spectacular. | Havai fişekler muhteşemdi.
+hike | We hiked to the top of the mountain. | Dağın tepesine yürüdük.
+adventure | Travelling alone was a real adventure. | Yalnız seyahat etmek gerçek bir maceraydı.
+culture shock | I experienced culture shock in Japan. | Japonya'da kültür şoku yaşadım.
+get over | It took me days to get over the journey. | Yolculuğu atlatmam günler sürdü.
+turning | Take the second turning on the left. | Soldaki ikinci sapaktan dön.
+`);
+
+EX('u17',`
+budget | We're on a tight budget this month. | Bu ay kısıtlı bir bütçemiz var.
+debt | He's trying to pay off his debts. | Borçlarını ödemeye çalışıyor.
+loan | I took out a loan to buy a car. | Araba almak için kredi çektim.
+mortgage | Our mortgage takes half of our income. | Konut kredimiz gelirimizin yarısını alıyor.
+savings | I spent all my savings on the trip. | Bütün birikimimi geziye harcadım.
+income | Their monthly income is quite low. | Aylık gelirleri oldukça düşük.
+expenses | Rent is my biggest expense. | Kira en büyük masrafım.
+bargain | At half price, these boots are a bargain. | Yarı fiyatına bu botlar kelepir.
+refund | Can I get a refund for this? | Bunun için para iadesi alabilir miyim?
+receipt | Please keep your receipt. | Lütfen fişinizi saklayın.
+discount | Students get a ten percent discount. | Öğrenciler yüzde on indirim alıyor.
+second-hand | I bought a second-hand bike. | İkinci el bir bisiklet aldım.
+overpriced | The food at the airport is overpriced. | Havalimanındaki yemekler fahiş fiyatlı.
+value for money | The hotel was good value for money. | Otel fiyatına değerdi.
+splash out | We splashed out on a fancy dinner. | Lüks bir akşam yemeğine bol para harcadık.
+save up | We're saving up to go to Japan. | Japonya'ya gitmek için para biriktiriyoruz.
+lend | Could you lend me twenty pounds? | Bana yirmi sterlin ödünç verebilir misin?
+borrow | Can I borrow your umbrella? | Şemsiyeni ödünç alabilir miyim?
+owe | You owe me a coffee for helping you. | Sana yardım ettiğim için bana bir kahve borçlusun.
+impulse buy | These shoes were an impulse buy. | Bu ayakkabılar düşünmeden yapılmış bir alımdı.
+consumerism | Consumerism is bad for the planet. | Tüketim kültürü gezegen için kötü.
+repair | It's cheaper to repair it than to buy a new one. | Tamir ettirmek yenisini almaktan daha ucuz.
+deliver | They'll deliver the sofa on Monday. | Kanepeyi pazartesi teslim edecekler.
+broke | I can't come out tonight; I'm broke. | Bu akşam çıkamam, beş parasızım.
+payday | Payday is at the end of the month. | Maaş günü ayın sonunda.
+`);
+
+EX('u18',`
+audience | The audience loved the show. | Seyirciler gösteriye bayıldı.
+performance | Her performance in the film was amazing. | Filmdeki performansı harikaydı.
+exhibition | There's a photography exhibition at the museum. | Müzede bir fotoğraf sergisi var.
+gallery | The gallery is free on Sundays. | Galeri pazar günleri ücretsiz.
+masterpiece | This painting is a masterpiece. | Bu tablo bir şaheser.
+review | The film got great reviews. | Film harika eleştiriler aldı.
+critic | The critics hated the sequel. | Eleştirmenler devam filminden nefret etti.
+plot | The plot was too complicated. | Olay örgüsü çok karmaşıktı.
+character | The main character is a young detective. | Ana karakter genç bir dedektif.
+director | The director won an award for this film. | Yönetmen bu filmle bir ödül kazandı.
+cast | The film has an amazing cast. | Filmin muhteşem bir oyuncu kadrosu var.
+soundtrack | I listen to the soundtrack all the time. | Film müziğini sürekli dinliyorum.
+sequel | The sequel wasn't as good as the original. | Devam filmi ilki kadar iyi değildi.
+spoiler | Don't tell me the ending; no spoilers! | Sonunu söyleme, sürpriz bozma!
+gripping | The book was so gripping I read it in one day. | Kitap o kadar sürükleyiciydi ki bir günde okudum.
+moving | It was a very moving story. | Çok dokunaklı bir hikâyeydi.
+overrated | In my opinion, that series is overrated. | Bence o dizi abartılmış.
+predictable | The ending was completely predictable. | Son tamamen tahmin edilebilirdi.
+although | Although it was long, I enjoyed it. | Uzun olmasına rağmen beğendim.
+despite | Despite the bad reviews, it was a hit. | Kötü eleştirilere rağmen hit oldu.
+however | The acting was good. However, the plot was weak. | Oyunculuk iyiydi. Ancak konu zayıftı.
+whereas | I love comedies, whereas my wife prefers thrillers. | Ben komedileri severim, oysa eşim gerilim tercih eder.
+even though | I watched it again even though I knew the ending. | Sonunu bildiğim hâlde tekrar izledim.
+be set in | The story is set in Victorian London. | Hikâye Viktorya dönemi Londra'sında geçiyor.
+standing ovation | The singer got a standing ovation. | Şarkıcı ayakta alkışlandı.
+`);
+
+EX('u19',`
+research | More research is needed on this disease. | Bu hastalık üzerine daha fazla araştırma gerekiyor.
+researcher | The researchers worked on the project for years. | Araştırmacılar proje üzerinde yıllarca çalıştı.
+experiment | We did a simple experiment in class. | Derste basit bir deney yaptık.
+discovery | The discovery of penicillin saved millions. | Penisilinin keşfi milyonlarca hayat kurtardı.
+theory | Einstein's theory changed physics. | Einstein'ın teorisi fiziği değiştirdi.
+hypothesis | The results supported their hypothesis. | Sonuçlar hipotezlerini destekledi.
+phenomenon | The Northern Lights are a natural phenomenon. | Kuzey Işıkları doğal bir olgu.
+laboratory | She spends most of her time in the laboratory. | Zamanının çoğunu laboratuvarda geçiriyor.
+scientist | The scientist explained her findings on TV. | Bilim insanı bulgularını televizyonda açıkladı.
+conclusion | What conclusion did they reach? | Hangi sonuca vardılar?
+findings | The findings were published last month. | Bulgular geçen ay yayımlandı.
+prove | Can you prove it? | Bunu kanıtlayabilir misin?
+discover | They discovered a new planet. | Yeni bir gezegen keşfettiler.
+invent | Who invented the telephone? | Telefonu kim icat etti?
+estimate | They estimate that the project will cost millions. | Projenin milyonlara mal olacağını tahmin ediyorlar.
+consider | He is considered the best scientist of his generation. | Kuşağının en iyi bilim insanı olarak kabul ediliyor.
+reveal | The study revealed surprising results. | Çalışma şaşırtıcı sonuçlar ortaya çıkardı.
+cure | There's still no cure for the common cold. | Soğuk algınlığının hâlâ bir tedavisi yok.
+vaccine | The vaccine was developed in record time. | Aşı rekor sürede geliştirildi.
+genetic | The disease is genetic. | Hastalık genetik.
+outer space | Would you like to travel to outer space? | Uzaya seyahat etmek ister miydin?
+planet | Mars is the fourth planet from the Sun. | Mars Güneş'ten dördüncü gezegen.
+widely | English is widely spoken in Europe. | İngilizce Avrupa'da yaygın olarak konuşuluyor.
+allegedly | The man allegedly stole the research data. | Adam iddiaya göre araştırma verilerini çaldı.
+carry out | They carried out tests on a thousand people. | Bin kişi üzerinde testler yaptılar.
+side effect | This medicine has no serious side effects. | Bu ilacın ciddi bir yan etkisi yok.
+`);
+
+EX('u20',`
+suburb | We moved to a quiet suburb. | Sakin bir banliyöye taşındık.
+outskirts | The factory is on the outskirts of the city. | Fabrika şehrin kenar mahallelerinde.
+neighbourhood | It's a friendly neighbourhood. | Samimi bir mahalle.
+rent | The rent here is too high. | Buradaki kira çok yüksek.
+landlord | Our landlord fixed the heating quickly. | Ev sahibimiz kaloriferi çabucak tamir etti.
+tenant | The previous tenant left the flat very clean. | Önceki kiracı daireyi çok temiz bıraktı.
+property | Property prices keep going up. | Emlak fiyatları artmaya devam ediyor.
+housing | The city needs more affordable housing. | Şehrin daha fazla uygun fiyatlı konuta ihtiyacı var.
+affordable | It's hard to find an affordable flat. | Uygun fiyatlı bir daire bulmak zor.
+spacious | The living room is bright and spacious. | Oturma odası aydınlık ve ferah.
+cramped | Our first flat was really cramped. | İlk dairemiz gerçekten dardı.
+run-down | The building looks a bit run-down. | Bina biraz bakımsız görünüyor.
+facilities | The area has excellent sports facilities. | Bölgede mükemmel spor tesisleri var.
+public transport | Public transport here is cheap and reliable. | Buradaki toplu taşıma ucuz ve güvenilir.
+traffic jam | We were stuck in a traffic jam for an hour. | Bir saat trafik sıkışıklığında kaldık.
+rush hour | Avoid the metro during rush hour. | Yoğun saatte metrodan uzak dur.
+cost of living | The cost of living in London is very high. | Londra'da hayat pahalılığı çok yüksek.
+overcrowded | The city centre is overcrowded in summer. | Şehir merkezi yazın aşırı kalabalık.
+skyscraper | They're building another skyscraper downtown. | Şehir merkezinde bir gökdelen daha inşa ediyorlar.
+pedestrian | This street is only for pedestrians. | Bu sokak sadece yayalar için.
+green space | Every city needs more green space. | Her şehrin daha çok yeşil alana ihtiyacı var.
+slightly | The flat is slightly bigger than our old one. | Daire eskisinden biraz daha büyük.
+hardly any | There are hardly any shops near us. | Yakınımızda neredeyse hiç dükkân yok.
+plenty of | There's plenty of space for a garden. | Bahçe için bolca yer var.
+location | The location is perfect for work. | Konum iş için mükemmel.
+`);
+
+EX('u21',`
+fall in love | They fell in love on holiday. | Tatilde birbirlerine âşık oldular.
+go out with | How long have you been going out with him? | Ne zamandır onunla çıkıyorsun?
+break up | They broke up after five years. | Beş yıl sonra ayrıldılar.
+ask out | He was too nervous to ask her out. | Ona çıkma teklif edemeyecek kadar gergindi.
+cheer up | Cheer up! It's not the end of the world. | Neşelen! Dünyanın sonu değil.
+calm down | Calm down and tell me what happened. | Sakinleş ve bana ne olduğunu anlat.
+put up with | I can't put up with the noise any more. | Gürültüye artık katlanamıyorum.
+look up to | I've always looked up to my older sister. | Ablamı hep örnek aldım.
+open up | It took him months to open up to me. | Bana açılması aylar sürdü.
+frustrated | I get frustrated when people are late. | İnsanlar geç kaldığında sinirim bozulur.
+exhausted | I was exhausted after the long journey. | Uzun yolculuktan sonra bitkindim.
+thrilled | She was thrilled with her birthday present. | Doğum günü hediyesine çok sevindi.
+terrified | I'm terrified of flying. | Uçmaktan ödüm kopuyor.
+furious | My dad was furious when I crashed the car. | Arabayı çarptığımda babam çok öfkelendi.
+delighted | We're delighted to hear your news. | Haberini duyduğumuza çok memnun olduk.
+devastated | He was devastated when his dog died. | Köpeği öldüğünde yıkıldı.
+confusing | The instructions were really confusing. | Talimatlar gerçekten kafa karıştırıcıydı.
+annoying | It's annoying when the bus is late. | Otobüsün geç kalması sinir bozucu.
+relieved | I was relieved to hear she was safe. | Onun güvende olduğunu duyunca rahatladım.
+jealous | He gets jealous when I talk to other people. | Başka insanlarla konuştuğumda kıskanıyor.
+lonely | I felt lonely when I first moved here. | Buraya ilk taşındığımda yalnız hissettim.
+mood | You're in a good mood today! | Bugün keyfin yerinde!
+trust | I trust you completely. | Sana tamamen güveniyorum.
+relationship | They have a very healthy relationship. | Çok sağlıklı bir ilişkileri var.
+down | I've been feeling a bit down lately. | Son zamanlarda biraz keyifsizim.
+`);
+
+EX('u22',`
+solve | We need to solve this problem quickly. | Bu sorunu hızla çözmemiz gerekiyor.
+solution | There's no easy solution. | Kolay bir çözüm yok.
+issue | Housing is a big issue in this city. | Konut bu şehirde büyük bir sorun.
+deal with | I'll deal with it tomorrow. | Yarın onunla ilgilenirim.
+sort out | Don't worry, we'll sort it out. | Merak etme, yoluna koyarız.
+come up with | She came up with a brilliant idea. | Harika bir fikir buldu.
+tackle | We need to tackle this problem together. | Bu sorunu birlikte ele almalıyız.
+cope with | How do you cope with stress? | Stresle nasıl başa çıkıyorsun?
+improvement | There's been a big improvement in your English. | İngilizcende büyük bir gelişme var.
+effective | This is the most effective way to learn. | Öğrenmenin en etkili yolu bu.
+ineffective | The new rules were completely ineffective. | Yeni kurallar tamamen etkisizdi.
+impossible | It's impossible to finish this by Friday. | Bunu cumaya kadar bitirmek imkânsız.
+irresponsible | It was irresponsible to leave the door open. | Kapıyı açık bırakmak sorumsuzcaydı.
+dishonest | I don't work with dishonest people. | Dürüst olmayan insanlarla çalışmam.
+misunderstand | Sorry, I misunderstood the question. | Pardon, soruyu yanlış anladım.
+rethink | We need to rethink our plan. | Planımızı yeniden düşünmemiz gerekiyor.
+weakness | My biggest weakness is impatience. | En büyük zayıf yönüm sabırsızlık.
+strength | Her main strength is her creativity. | Başlıca güçlü yönü yaratıcılığı.
+useless | This old map is useless. | Bu eski harita işe yaramaz.
+helpful | The staff were very helpful. | Personel çok yardımseverdi.
+unavoidable | Some delays are unavoidable. | Bazı gecikmeler kaçınılmaz.
+overcome | She overcame her fear of speaking in public. | Topluluk önünde konuşma korkusunun üstesinden geldi.
+obstacle | Money was the biggest obstacle. | En büyük engel paraydı.
+setback | Losing the client was a big setback. | Müşteriyi kaybetmek büyük bir aksilikti.
+temporary | This is only a temporary solution. | Bu sadece geçici bir çözüm.
+`);
+
+EX('u23',`
+argue | Some people argue that money brings happiness. | Bazı insanlar paranın mutluluk getirdiğini savunuyor.
+debate | There was a heated debate about the new law. | Yeni yasa hakkında hararetli bir tartışma oldu.
+point of view | I understand your point of view. | Bakış açını anlıyorum.
+pros and cons | Let's consider the pros and cons. | Artıları ve eksileri ele alalım.
+advantage | The main advantage is the price. | Başlıca avantajı fiyatı.
+disadvantage | One disadvantage is the long journey. | Bir dezavantajı uzun yolculuk.
+furthermore | Furthermore, it's bad for the environment. | Dahası, çevre için kötü.
+moreover | It's cheap. Moreover, it's very fast. | Ucuz. Bundan başka, çok hızlı.
+in addition | In addition, students get free books. | Buna ek olarak, öğrenciler ücretsiz kitap alıyor.
+on the other hand | On the other hand, it's very expensive. | Öte yandan, çok pahalı.
+nevertheless | It was raining. Nevertheless, we went out. | Yağmur yağıyordu. Yine de dışarı çıktık.
+therefore | He was ill and therefore missed the exam. | Hastaydı ve bu nedenle sınavı kaçırdı.
+as a result | As a result, prices went up. | Bunun sonucunda fiyatlar arttı.
+in conclusion | In conclusion, the benefits are greater than the risks. | Sonuç olarak, faydalar risklerden daha büyük.
+to sum up | To sum up, both sides have good arguments. | Özetlemek gerekirse, iki tarafın da iyi argümanları var.
+firstly | Firstly, I'd like to thank everyone for coming. | Öncelikle herkese geldiği için teşekkür etmek isterim.
+in my view | In my view, homework is useful. | Bana göre ödev faydalı.
+it could be argued | It could be argued that cars should be banned. | Arabaların yasaklanması gerektiği ileri sürülebilir.
+agree with | I don't agree with you at all. | Sana hiç katılmıyorum.
+disagree | Many experts disagree with this idea. | Birçok uzman bu fikre katılmıyor.
+controversial | It's a very controversial topic. | Çok tartışmalı bir konu.
+convincing | She gave a convincing answer in the interview. | Mülakatta ikna edici bir cevap verdi.
+valid | That's a valid point. | Bu geçerli bir nokta.
+whether | I don't know whether he will come. | Gelip gelmeyeceğini bilmiyorum.
+opinion | What's your opinion on school uniforms? | Okul üniformaları hakkında görüşün ne?
+`);
+
+EX('u24',`
+enquiry | Thank you for your enquiry. | Bilgi talebiniz için teşekkür ederiz.
+regarding | I'm writing regarding your advertisement. | İlanınızla ilgili olarak yazıyorum.
+attach | I've attached the report to this email. | Raporu bu e-postaya ekledim.
+attachment | Please open the attachment. | Lütfen eki açın.
+forward | Could you forward me his email? | Onun e-postasını bana iletebilir misin?
+confirm | Please confirm your booking by Friday. | Lütfen rezervasyonunuzu cumaya kadar teyit edin.
+postpone | We've decided to postpone the meeting. | Toplantıyı ertelemeye karar verdik.
+arrange | I'll arrange a meeting with the client. | Müşteriyle bir toplantı ayarlayacağım.
+schedule | My schedule is very busy this week. | Bu hafta programım çok yoğun.
+agenda | What's on the agenda for today? | Bugünün gündeminde ne var?
+colleague | I'm having lunch with a colleague. | Bir iş arkadaşımla öğle yemeği yiyorum.
+client | We have a meeting with an important client. | Önemli bir müşteriyle toplantımız var.
+proposal | They accepted our proposal. | Teklifimizi kabul ettiler.
+feedback | Thank you for your feedback. | Geri bildiriminiz için teşekkürler.
+inconvenience | We apologise for any inconvenience. | Yaşanan rahatsızlık için özür dileriz.
+appreciate | I really appreciate your help. | Yardımın için gerçekten minnettarım.
+follow up | I'll follow up with an email tomorrow. | Yarın bir e-postayla takip edeceğim.
+get back to | I'll get back to you as soon as possible. | Size en kısa sürede dönüş yapacağım.
+look into | We'll look into the problem immediately. | Sorunu hemen inceleyeceğiz.
+at your earliest convenience | Please reply at your earliest convenience. | Lütfen en kısa zamanda cevap verin.
+further | Please contact us for further information. | Daha fazla bilgi için lütfen bizimle iletişime geçin.
+faithfully | Yours faithfully, Emir Taç | Saygılarımla, Emir Taç
+complaint | I'd like to make a complaint. | Bir şikâyette bulunmak istiyorum.
+reschedule | Can we reschedule for next week? | Gelecek haftaya yeniden planlayabilir miyiz?
+deadline extension | I asked my manager for a deadline extension. | Müdürümden süre uzatımı istedim.
+`);
+
 /* ---- js/01_core.js ---- */
 /* ===================== Temel yardımcılar ===================== */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -2579,6 +3271,7 @@ UNITS.forEach((Un,ui)=>{
     addItem(it,list);
   });
   lines(Un.sents).forEach(line=>{const [de,tr]=line.split('|').map(s=>s.trim());addItem({id:'s:'+de,u:ui,kind:'s',de,alts:[de],tr},list);});
+  lines((typeof EXS!=='undefined'&&EXS[Un.id])||'').forEach(line=>{const [k,de,tr]=line.split('|').map(s=>s.trim());if(de)addItem({id:'s:'+de,u:ui,kind:'s',de,alts:[de],tr,ex:k},list);});
   lines(Un.drills).forEach((line,i)=>{const f=line.split('|').map(s=>s.trim());
     addItem({id:'d:'+Un.id+':'+i,u:ui,kind:'d',q:f[0],answer:f[1],wrong:(f[2]||'').split(',').map(s=>s.trim()).filter(Boolean),hint:f[3]||'',de:f[0].replace('___',f[1]),tr:f[3]||'Dilbilgisi'},list);});
   Un.story.parsed=parseStory(Un.story.lines);
@@ -2589,7 +3282,7 @@ const WORDS=ALL.filter(x=>x.kind==='w'),SENTS=ALL.filter(x=>x.kind==='s');
 /* Yol haritası düğümleri */
 const NODES=[];
 UNITS.forEach((Un,ui)=>{
-  const L=UITEMS[ui],w=L.filter(x=>x.kind==='w').map(x=>x.id),s=L.filter(x=>x.kind==='s').map(x=>x.id),d=L.filter(x=>x.kind==='d').map(x=>x.id);
+  const L=UITEMS[ui],w=L.filter(x=>x.kind==='w').map(x=>x.id),s=L.filter(x=>x.kind==='s'&&!x.ex).map(x=>x.id),d=L.filter(x=>x.kind==='d').map(x=>x.id);
   const parts=Math.max(2,Math.round(w.length/9)),h=Math.ceil(w.length/parts);Un.nodes=[];
   const push=n=>{n.u=ui;n.i=NODES.length;NODES.push(n);Un.nodes.push(n);};
   for(let p=0;p<parts;p++)push({key:Un.id+':w'+(p+1),type:'words',name:'Kelimeler '+(p+1),icon:['📘','📗','📙','📕'][p],ids:w.slice(p*h,(p+1)*h)});
@@ -3414,7 +4107,7 @@ function storyNext(){
     el.innerHTML=`<div class="qq">❓ ${esc(x.q)}<div class="muted" style="font-size:13px;font-weight:700">${esc(x.tr)}</div></div><div class="opts">${opts.map((o,i)=>`<button class="opt" data-ok="${o===x.a?1:0}" onclick="storyAns(this)">${esc(o)}</button>`).join('')}</div>`;
     box.appendChild(el);$('#foot').innerHTML=`<button class="btn" disabled>Cevabı seç</button>`;
   }
-  requestAnimationFrame(()=>{const last=$('#story').lastElementChild;if(last)last.scrollIntoView({block:'end',behavior:'smooth'});});
+  requestAnimationFrame(()=>{const sb=$('#story');const last=sb&&sb.lastElementChild;if(last)last.scrollIntoView({block:'end',behavior:'smooth'});});
 }
 function storyAns(b){
   const s=STORY;if(!s.wait)return;
@@ -4584,6 +5277,149 @@ Good morning, Emir. Have you got a moment to discuss the project? | Günaydın E
 ~ Certainly. I'll send it to you by the end of the day. | Elbette. Gün sonuna kadar gönderirim.
 + Excellent. Thanks, Emir – keep up the good work. | Harika. Teşekkürler Emir, iyi çalışmaya devam.
 `});
+
+/* ===================== Ünite yolu v2 (Duolingo tarzı) =====================
+   Her ünite: Kelimeler 1..n → Bağlamda → Dilbilgisi → Cümleler → Dinleme → Hikâye
+   → Sesli hikâye → Görüntülü konuşma → Tekrar → Ünite testi
+   Örnek cümleler (data/examples*.js) her kelimeyi yeni bir bağlamda tekrar ettirir. */
+const EXW={};/* örnek cümle id → kelime id */
+(function(){
+  const old=Object.assign({},NODE);
+  UNITS.forEach((Un,ui)=>{const L=UITEMS[ui],ws=L.filter(x=>x.kind==='w');
+    L.filter(x=>x.ex).forEach(x=>{const k=x.ex.toLowerCase();const w=ITEM['w:'+x.ex]||ws.find(it=>it.de.toLowerCase()===k||(it.alts||[]).some(a=>a.toLowerCase()===k)||(it.bare||'').toLowerCase()===k);if(w)EXW[x.id]=w.id;});});
+  NODES.length=0;Object.keys(NODE).forEach(k=>delete NODE[k]);
+  UNITS.forEach((Un,ui)=>{
+    const L=UITEMS[ui],w=L.filter(x=>x.kind==='w').map(x=>x.id),s=L.filter(x=>x.kind==='s'&&!x.ex).map(x=>x.id),x=L.filter(x=>x.ex).map(x=>x.id),d=L.filter(x=>x.kind==='d').map(x=>x.id);
+    const parts=Math.max(2,Math.round(w.length/9)),h=Math.ceil(w.length/parts);Un.nodes=[];
+    const push=n=>{n.u=ui;n.i=NODES.length;NODES.push(n);Un.nodes.push(n);NODE[n.key]=n;};
+    const id=Un.id;
+    for(let p=0;p<parts;p++){const ids=w.slice(p*h,(p+1)*h),set=new Set(ids);push({key:id+':w'+(p+1),type:'words',name:'Kelimeler '+(p+1),icon:['📘','📗','📙','📕'][p],ids,ex:x.filter(e=>set.has(EXW[e]))});}
+    if(x.length)push({key:id+':ctx',type:'ctx',name:'Bağlamda',icon:'🔤',ids:x,matchPool:w});
+    const g=old[id+':gram'];if(g)push(g);
+    const se=old[id+':sent'];if(se){se.ids=s;push(se);}
+    push({key:id+':listen',type:'listen',name:'Dinleme',icon:'🎧',ids:w.concat(s,x)});
+    if(old[id+':story'])push(old[id+':story']);
+    push({key:id+':lstory',type:'lstory',name:'Sesli hikâye',icon:'🎙️'});
+    if(typeof callById==='function'&&callById(id))push({key:id+':call',type:'call',name:'Görüntülü konuşma',icon:'📞'});
+    push({key:id+':review',type:'review',name:'Tekrar',icon:'🔁',ids:w.concat(s,x)});
+    const t=old[id+':test'];if(t){t.ids=w.concat(s,d,x);push(t);}
+    const c=old['sec'+(Un.sec+1)+':check'];if(c&&ui%6===5){c.ids=UITEMS.slice(ui-5,ui+1).flat().map(i=>i.id);push(c);}
+  });
+})();
+
+/* Eski ilerleme: testi bitmiş ünitelerdeki yeni dersler serbest, yol oradan devam eder */
+const unitFinished=u=>isDone(UNITS[u].id+':test');
+const _isAvailP=isAvail;
+isAvail=function(n){if(_isAvailP(n))return true;return n.type!=='check'&&unitFinished(n.u);};
+currentNode=function(){for(const n of NODES)if(!isDone(n.key)&&isAvail(n)&&!(n.type!=='test'&&n.type!=='check'&&unitFinished(n.u)))return n;return null;};
+
+/* --- Oturum kurucular --- */
+const seenIt=it=>!!S.srs[it.id];
+function pathWordSession(n){
+  const Un=UNITS[n.u];const prevW=Un.nodes.filter(m=>m.type==='words'&&m.i<n.i).flatMap(m=>m.ids).filter(id=>S.srs[id]);
+  const due=_dueIds().filter(id=>ITEM[id].u!==n.u&&ITEM[id].kind!=='d').slice(0,2);
+  const ids=n.ids.concat(pick(n.ex||[],Math.min(5,(n.ex||[]).length)),pick(prevW,Math.min(3,prevW.length)),due);
+  return buildSession(ids,{n:14,matchPool:n.ids});
+}
+function pathCtxSession(n){
+  const U=UITEMS[n.u];const sw=U.filter(x=>x.kind==='w'&&seenIt(x)).map(x=>x.id);
+  const q=buildSession(pick(n.ids,Math.min(12,n.ids.length)).concat(pick(sw,Math.min(4,sw.length))),{n:14,matchPool:n.matchPool,u:n.u});
+  /* aynı kelimeyi başka cümlelerde boşluk doldurma ile gör */
+  const cl=pick(U.filter(x=>x.kind==='w'&&hasExample(x)),3);
+  cl.forEach(w=>{const e=mkEx(w,'clozeWord');if(e)q.splice(4+Math.floor(Math.random()*Math.max(1,q.length-4)),0,e);});
+  return q;
+}
+function pathListenSession(n){
+  const U=UITEMS[n.u];
+  let W=U.filter(x=>x.kind==='w');const Ws=W.filter(seenIt);if(Ws.length>=6)W=Ws;
+  let Sx=U.filter(x=>x.kind==='s'&&tok(x.de).length>=3&&tok(x.de).length<=12);const Ss=Sx.filter(seenIt);if(Ss.length>=10)Sx=Ss;
+  const D=U.filter(x=>x.kind==='d');
+  const q=[];const add=(it,t)=>{const e=mkEx(it,t);if(e)q.push(e);};
+  const wq=shuffle(W.slice());wq.slice(0,3).forEach(x=>add(x,'listen'));wq.slice(3,5).forEach(x=>add(x,'listenMeaning'));
+  if(W.length>=5)q.push(mkPairs(pick(W,5),'listenMatch'));
+  const sq=shuffle(Sx.slice());const short=sq.filter(x=>tok(x.de).length<=8);
+  const used=new Set();const take=(arr,k)=>{const r=[];for(const x of arr){if(r.length>=k)break;if(used.has(x.id))continue;used.add(x.id);r.push(x);}return r;};
+  take(short,2).forEach(x=>add(x,'dictation'));
+  take(sq,4).forEach(x=>add(x,'buildListen'));
+  take(sq,3).forEach(x=>add(x,'listenFill'));
+  take(sq,2).forEach(x=>add(x,'listenMeaning'));
+  if(D.length)add(rnd(D),'drillListen');
+  if(speakOK()&&sq.length)add(rnd(sq),'speakListen');
+  return spread(shuffle(q));
+}
+function pathReviewSession(n){
+  const U=UITEMS[n.u].filter(x=>x.kind!=='d');let mine=U.filter(seenIt);if(mine.length<8)mine=U;
+  const due=_dueIds().filter(id=>ITEM[id].u!==n.u&&ITEM[id].kind!=='d').slice(0,4).map(id=>ITEM[id]);
+  const earlier=ALL.filter(x=>x.u<n.u&&x.kind==='s'&&S.srs[x.id]&&!due.includes(x));const ea=pick(earlier,Math.min(3,earlier.length));
+  const weak=shuffle(mine.slice()).sort((a,b)=>(S.srs[a.id]||{b:0}).b-(S.srs[b.id]||{b:0}).b).slice(0,Math.max(8,15-due.length-ea.length));
+  const items=shuffle(weak.concat(due,ea));
+  const q=variedSession(items);const usage={};q.forEach(e=>usage[e.type]=(usage[e.type]||0)+1);
+  enforceQuota(q,4,2,{},usage);
+  const W=mine.filter(x=>x.kind==='w');if(W.length>=5)q.splice(Math.floor(q.length/2),0,mkPairs(pick(W,5),'listenMatch'));
+  return q;
+}
+
+/* --- Sesli hikâye: önce dinle, metin bulanık; dokununca görünür --- */
+(function(){const st=document.createElement('style');st.textContent=`.story.aud .sline.hid .de{filter:blur(7px);user-select:none}.story.aud .sline.hid .trl{display:none}.story.aud .sline.hid .bx{cursor:pointer}.story.aud .sline.hid .bx:after{content:'👆 metni göster';display:block;font-size:12px;opacity:.6;font-weight:800}`;document.head.appendChild(st);})();
+const _storyNextP=storyNext;
+storyNext=function(){
+  const s=STORY,box=$('#story');const before=box?box.children.length:0;_storyNextP();
+  if(!s||!s.audio||STORY!==s||!box||box.children.length<=before)return;
+  const el=box.lastElementChild;if(!el.classList.contains('sline'))return;
+  el.classList.add('hid');el.querySelector('.bx').addEventListener('click',ev=>{if(el.classList.contains('hid')&&!ev.target.closest('.chip')){ev.stopPropagation();ev.preventDefault();el.classList.remove('hid');}},true);
+};
+function startListenStory(n){
+  startStory(n.u);STORY.key=n.key;STORY.audio=true;const box=$('#story');if(!box)return;box.classList.add('aud');
+  const m=box.querySelector('.stitle .muted');if(m)m.textContent='🎧 Önce dinle. Metni görmek için balona dokun. 🔊 ile tekrar dinle.';
+}
+
+/* --- Görüntülü konuşma düğümü --- */
+let CALL_PATH=null;
+const _startCallP=startCall,_callFinishP=callFinish,_callExitP=callExit;
+startCall=function(u){if(CALL_PATH&&CALL_PATH.u!==u)CALL_PATH=null;return _startCallP(u);};
+callFinish=function(early){const k=CALL;_callFinishP(early);if(k&&!early&&CALL_PATH&&CALL_PATH.u===k.c.u){S.done[CALL_PATH.key]=(S.done[CALL_PATH.key]||0)+1;save();}};
+callExit=function(){if(CALL_PATH){CALL_PATH=null;if(CALLH){CALLH=false;try{history.back();}catch(e){}}TAB='home';render();scrollCur();return;}_callExitP();};
+
+/* --- Başlatıcı --- */
+const _startNodeP=startNode;
+startNode=function(key){
+  const n=NODE[key];let q;
+  switch(n.type){
+    case 'words':q=pathWordSession(n);break;
+    case 'ctx':q=pathCtxSession(n);break;
+    case 'listen':q=pathListenSession(n);break;
+    case 'review':q=pathReviewSession(n);break;
+    case 'lstory':return startListenStory(n);
+    case 'call':CALL_PATH={key,u:UNITS[n.u].id};return startCall(UNITS[n.u].id);
+    default:return _startNodeP(key);
+  }
+  begin({kind:'node',key,node:n,test:false,queue:q});
+};
+
+Object.assign(NODE_DESC,{
+  words:'Yeni kelimeler ve her birinin örnek cümlesi; önceki kelimelerden kısa tekrar. Yaklaşık 4–5 dakika.',
+  ctx:'Ünitenin kelimeleri yeni cümlelerde: anlam, boşluk doldurma, cümle kurma.',
+  listen:'Sadece dinleme: duyduğunu seç, eşleştir, yaz, cümle kur. Kulaklık tak 🎧',
+  lstory:'Hikâyeyi bu sefer metni görmeden dinle. Takılırsan balona dokun.',
+  call:'Ünitenin konusunda sesli bir görüntülü görüşme. Mikrofonla ya da yazarak cevap ver.',
+  review:'Bu ünitede zorlandıkların ve önceki ünitelerden tekrar zamanı gelenler.'
+});
+tapNode=function(key){
+  const n=NODE[key];if(!isAvail(n)){toast('🔒 Önce bir önceki dersi bitir');return;}
+  const Un=UNITS[n.u];const newC=n.ids?n.ids.filter(id=>!S.srs[id]).length:0;
+  const xp={words:10,ctx:10,grammar:10,sents:10,listen:10,story:15,lstory:15,call:20,review:10,test:20,check:30}[n.type];
+  const notesFirst=n.type==='grammar'&&!S.seenNotes[Un.id];
+  const sub=n.type==='check'?esc(SECTIONS[n.sec].tr):`Ünite ${n.u+1}: ${esc(Un.tr)}`;
+  const cnt=n.type==='words'?` · ${n.ids.length} kelime${n.ex&&n.ex.length?` + ${n.ex.length} örnek`:''}`:n.ids&&!['check','listen','review'].includes(n.type)?` · ${n.ids.length} öğe`:'';
+  modal(`<div style="text-align:center"><div style="font-size:52px">${n.icon}</div><h2 style="margin:6px 0 2px">${n.name}</h2><div class="muted" style="font-weight:700">${sub}${cnt}${newC&&n.type==='words'?` · ${newC} yeni`:''}</div>
+  <p class="muted" style="font-weight:600">${NODE_DESC[n.type]}</p></div>
+  ${notesFirst?`<button class="btn blue" onclick="closeModal();showNotes(${n.u},'${key}')">📖 Önce notları oku</button>`:''}
+  <button class="btn" onclick="closeModal();RET_TAB='home';startNode('${key}')">${n.type==='call'?'📞 Ara':S.done[key]?'Tekrar oyna':'Başla'} · +${xp} XP</button>
+  ${n.type==='call'?`<button class="btn blue" onclick="closeModal();aiPrompt('${Un.id}')">🤖 Yapay zekâ ile serbest sohbet</button>`:''}
+  ${notesFirst?'':`<button class="btn ghost" onclick="closeModal();showNotes(${n.u})">📖 Ünite notları</button>`}`);
+};
+
+if(!L&&!STORY&&TAB==='home'){render();scrollCur();}
 </script>
 </body>
 </html>

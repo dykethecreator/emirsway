@@ -1,5 +1,5 @@
-// Emir's Way – offline önbellek (sürüm 95a478a6)
-const VERSION='emirsway-en-95a478a6';
+// Emir's Way – offline önbellek (sürüm 6702f88d)
+const VERSION='emirsway-en-6702f88d';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 // index.html zorunlu; diğerleri (ikonlar, manifest) eksikse kurulum yine de tamamlansın
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.add('./index.html').then(()=>Promise.all(FILES.filter(f=>f!=='./index.html').map(f=>c.add(f).catch(()=>{}))))));self.skipWaiting();});

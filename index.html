@@ -125,7 +125,9 @@ html{-webkit-text-size-adjust:100%}
 .opt.bad{--obs:var(--red);border-color:var(--red);background:var(--badbg);color:var(--badt)}
 .art3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .art3 .opt{justify-content:center;font-size:22px;padding:20px 6px}
-.grid2o{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.grid2o{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px}
+.grid2o .opt>span:not(.k){min-width:0;overflow-wrap:anywhere}
+@media(max-width:380px){.grid2o .opt{font-size:16px;padding:12px 8px;gap:6px}.grid2o .opt .k{display:none}}
 .grid2o .opt{justify-content:center;text-align:center}
 .bignoun{text-align:center;font-size:34px;font-weight:900;margin:22px 0 6px;line-height:1.2}
 .bigtr{text-align:center;color:var(--muted);font-weight:700;font-size:18px;margin-bottom:28px}
@@ -3350,6 +3352,9 @@ function grade(id,ok,type){
 function logMistake(id,type,given){S.log.unshift({id,type,g:String(given==null?'':given).slice(0,90),t:Date.now()});if(S.log.length>300)S.log.length=300;}
 const dueIds=()=>DUE_CACHE||(DUE_CACHE=_dueIds());
 const _dueIds=()=>Object.keys(S.srs).filter(id=>ITEM[id]&&S.srs[id].due<=Date.now()).sort((a,b)=>S.srs[a].b-S.srs[b].b||S.srs[a].due-S.srs[b].due);
+/* kelime kartları + laboratuvarda zamanı gelenler (packs.js labDueN) */
+/* engine ilk ekranı, laboratuvar dosyaları yüklenmeden çizer: o anda LAB_DUE henüz yok → yalnız kelime kartları */
+const dueTotal=()=>{let n=0;try{n=labDueN();}catch(e){}return dueIds().length+n;};
 const seenIds=()=>Object.keys(S.srs).filter(id=>ITEM[id]);
 const isDone=key=>(S.done[key]||0)>0;
 function isAvail(n){if(S.settings.unlockAll||n.i===0)return true;const p=NODES[n.i-1];if(isDone(p.key))return true;
@@ -4171,7 +4176,7 @@ const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function seenOr(kind,fallbackUnits=2){const s=seenIds().map(id=>ITEM[id]).filter(x=>!kind||x.kind===kind);return s.length>=6?s:UITEMS.slice(0,fallbackUnits).flat().filter(x=>!kind||x.kind===kind);}
 function practice(mode){
   RET_TAB='practice';let q=[],title='Pratik tamam!';const seen=seenIds().map(id=>ITEM[id]);
-  if(mode==='due'){q=variedSession(dueIds().slice(0,15).map(id=>ITEM[id]),{grammar:true});title='Tekrar tamam!';}
+  if(mode==='due'){const w=dueIds().slice(0,15);q=variedSession(w.map(id=>ITEM[id]),{grammar:true});if(typeof labDueEx==='function')labDueEx(Math.max(4,15-w.length)).forEach(e=>q.splice(Math.min(q.length,1+Math.floor(Math.random()*q.length)),0,e));title='Tekrar tamam!';}
   else if(mode==='weak'){q=seen.filter(x=>S.srs[x.id].w>0||S.srs[x.id].b<=1).sort((a,b)=>(S.srs[b.id].w-S.srs[b.id].b)-(S.srs[a.id].w-S.srs[a.id].b)).slice(0,12);q=variedSession(q,{grammar:true});title='Zayıf noktalar güçlendi!';}
   else if(mode==='listen'){q=pick(seenOr().filter(x=>x.kind!=='d'),14).map(x=>mkEx(x,x.kind==='w'?rnd(['listen','listenMeaning','dictation']):rnd(['buildListen','listenFill','listenMeaning','dictation','speakListen'].filter(t=>t!=='speakListen'||speakOK()))));title='Kulakların açıldı!';}
   else if(mode==='speak'){if(!speakOK()){toast(S.settings.speak?'Bu cihazda mikrofon kullanılamıyor':'Konuşma alıştırmaları ayarlardan kapalı');return;}q=pick(seenOr('s'),7).map(x=>mkEx(x,Math.random()<.35?'speakListen':'speak')).concat(pick(seenOr('w'),4).map(x=>mkEx(x,'speak')));q=shuffle(q);title='Konuşma turu bitti!';}
@@ -4370,14 +4375,14 @@ function mistakesScreen(){
 let TAB='home',PSUB='',LSUB='dict',DICT={q:'',u:-1,known:false};
 const OFFS=[0,46,70,46,0,-46,-70,-46];
 function topBar(){
-  const st=streak(),tx=todayXP(),g=S.settings.goal,due=dueIds().length;
+  const st=streak(),tx=todayXP(),g=S.settings.goal,due=dueTotal();
   return `<div class="top"><div class="chip brand">🇬🇧 Emir's Way</div>
   <button class="chip" style="color:${tx>0?'var(--orange)':'var(--muted)'}" onclick="streakModal()">🔥 ${st}</button>
   <button class="chip" style="color:${tx>=g?'var(--gold-d)':'var(--blue)'}" onclick="go('me')">⚡ ${tx}/${g}</button>
   <button class="chip" style="color:${due?'var(--red)':'var(--muted)'}" onclick="${due?"practice('due')":"toast('Tekrar bekleyen yok 👍')"}">🔁 ${due}</button></div>`;
 }
 function navBar(){
-  const due=dueIds().length;
+  const due=dueTotal();
   const b=(t,ic,lab,dot)=>`<button class="${TAB===t?'on':''}" onclick="go('${t}')"><span>${ic}</span><small>${lab}</small>${dot?`<span class="dot">${dot}</span>`:''}</button>`;
   return `<div class="nav"><div class="in">${b('home','🗺️','Öğren')}${b('practice','🏋️','Pratik',due>0?(due>99?'99+':due):'')}${b('lib','📚','Kütüphane')}${b('me','👤','Profil')}</div></div>`;
 }
@@ -4398,7 +4403,7 @@ function streakModal(){
 
 /* ---------- Öğren (yol haritası) ---------- */
 function planHTML(){
-  const due=dueIds().length,cur=currentNode(),tx=todayXP(),g=S.settings.goal;
+  const due=dueTotal(),cur=currentNode(),tx=todayXP(),g=S.settings.goal;
   const row=(ic,t,s,on,done)=>`<button class="planrow ${done?'done':''}" onclick="${on}"><span class="ic">${ic}</span><div><div>${t}</div><small>${s}</small></div><span class="go">${done?'✓':'›'}</span></button>`;
   return `<div class="card"><h3>Bugünün planı</h3><div class="plan">
   ${row('🔁','Tekrar',due?`${due} öğe seni bekliyor`:'Bugünlük tekrar yok',due?"practice('due')":"toast('Tekrar bekleyen yok 👍')",!due)}
@@ -4452,7 +4457,7 @@ function skipStart(sec){RET_TAB='home';const its=UITEMS.slice(sec*6,sec*6+6).fla
 /* ---------- Pratik ---------- */
 function practiceHTML(){
   if(PSUB==='verbs')return verbTrainerScreen();if(PSUB==='nums')return numStudioScreen();if(PSUB==='exam')return examScreen();if(PSUB==='mist')return mistakesScreen();
-  const due=dueIds().length,seen=seenIds().length,weak=seenIds().filter(id=>S.srs[id].w>0||S.srs[id].b<=1).length;
+  const due=dueTotal(),seen=seenIds().length,weak=seenIds().filter(id=>S.srs[id].w>0||S.srs[id].b<=1).length;
   const t=(ic,title,sub,on,badge,dis)=>`<button class="tile" ${dis?'disabled':''} onclick="${on}"><span class="ic">${ic}</span><b>${title}</b><small>${sub}</small>${badge?`<span class="badge">${badge}</span>`:''}</button>`;
   return `<div class="h1">Pratik</div><p class="sub">${seen} öğe öğrenildi · aralıklı tekrar sistemi zamanı gelenleri hatırlatır.</p>
   <button class="btn ${due?'':'ghost'}" ${due?'':'disabled'} onclick="practice('due')">🔁 Günlük tekrar${due?` (${due})`:': bugünlük bitti'}</button><br>
@@ -5678,6 +5683,30 @@ const _askResetC=askReset;askReset=function(){snapTake('Sıfırlama öncesi');_a
     .replace('<button class="linkbtn" style="color:var(--red)" onclick="askReset()">',`<button class="btn ghost" onclick="snapScreen()">🛟 Otomatik kopyalar (${snapList().length})</button><button class="linkbtn" style="color:var(--red)" onclick="askReset()">`);
 };}
 
+/* ===================== Yedeği telefondan paylaşma ve hatırlatma =====================
+   Telefonda paylaşım menüsü (Drive, WhatsApp, e-posta…) dosyayı doğrudan alır; desteklenmezse indirir.
+   7 günden uzun süredir yedek yoksa ana sayfada hatırlatma kartı çıkar; "Sonra" 3 gün erteler. */
+const BK_NAME=()=>(CORE_LANG==='de'?'emirsweg':'emirsway')+'-yedek-'+dk()+'.json';
+function canShareFile(){try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['{}'],'x.json',{type:'application/json'})]}));}catch(e){return false;}}
+function shareData(){
+  if(!canShareFile()){exportData();return;}
+  const file=new File([JSON.stringify(envelope())],BK_NAME(),{type:'application/json'});
+  navigator.share({files:[file],title:'İlerleme yedeği'}).then(()=>{S.lastBackup=Date.now();saveNow();toast('📤 Yedek paylaşıldı');render();},
+    err=>{if(!err||err.name!=='AbortError')exportData();});
+}
+function bkSnooze(){S.settings.bkSnooze=Date.now()+3*DAY;save();render();}
+function bkDue(){if(!hasProgress(S)||(S.xp||0)<30)return null;const lb=S.lastBackup;const d=lb?Math.floor((Date.now()-lb)/DAY):null;
+  if(d!==null&&d<7)return null;if((S.settings.bkSnooze||0)>Date.now())return null;return d===null?-1:d;}
+{const _meHTMLB=meHTML;meHTML=function(){
+  const h=_meHTMLB();if(!canShareFile())return h;
+  return h.replace('<button class="btn blue" onclick="exportData()">','<button class="btn blue" onclick="shareData()">📤 Yedeği paylaş (Drive, WhatsApp, e-posta…)</button><button class="btn blue" onclick="exportData()">');
+};}
+{const _homeHTMLB=homeHTML;homeHTML=function(){
+  const h=_homeHTMLB();const d=bkDue();if(d===null)return h;
+  return `<div class="card bk-remind"><h3>💾 Yedek zamanı</h3><p style="margin:4px 0 10px">${d<0?'Hiç yedek almadın.':'Son yedeğin '+d+' gün önce.'} İlerlemen yalnız bu tarayıcıda duruyor; tarayıcı verisi silinirse gider.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn blue" style="flex:1" onclick="${canShareFile()?'shareData()':'exportData();render()'}">${canShareFile()?'📤 Paylaş':'💾 İndir'}</button><button class="btn ghost" style="flex:1" onclick="bkSnooze()">Sonra</button></div></div>`+h;
+};}
+
 /* ===================== Akademik laboratuvar içeriği (İngilizce B2 → TOEFL) =====================
    ŞEMA (kendi içeriğini eklerken aynı biçimi kullan)
    PASSAGES: { id, t: başlık, topic: konu (Türkçe), paras: [paragraflar],
@@ -5983,6 +6012,213 @@ COLL.push(
 {s:'The survey ___ a wide range of topics.',a:'covers',d:['includes in','takes','holds up'],why:'cover a range of topics'}
 );
 
+/* ===================== İçerik genişletme (en), 3. kısım =====================
+   Aynı şemalar (bkz. data/reading.js başı). Öğeler listelerin SONUNA eklenir: kayıt kimlikleri sıraya bağlı. */
+PASSAGES.push(
+{id:'p05',t:'How Habits Form',topic:'Psikoloji',paras:[
+"Much of what people do each day is not the result of conscious decisions. Psychologists estimate that a large proportion of everyday behaviour, from brushing teeth to checking a phone, is performed automatically. These habits develop through repetition in a stable context: when the same action is repeated in the same situation, the brain gradually links the situation to the action, so that the setting alone becomes enough to trigger the behaviour.",
+"Researchers often describe a habit as a loop with three parts. A cue, such as a time of day or a place, signals that a behaviour is about to begin. The routine is the behaviour itself. Finally, a reward makes the loop worth repeating. Over time, the brain begins to anticipate the reward as soon as it detects the cue, and this anticipation produces the craving that drives the routine.",
+"Forming a new habit takes longer than popular advice suggests. A frequently cited claim holds that a habit can be established in twenty-one days, but a study that followed volunteers trying to adopt simple behaviours found that the time needed varied from about two months to well over eight. Simpler actions, such as drinking a glass of water after breakfast, became automatic sooner than demanding ones, such as exercising before work. Missing a single day, however, had little effect on the overall process.",
+"Because habits depend on context, changing the context can be an effective way to change behaviour. People who move to a new city or start a new job often find it easier to drop old habits, since the familiar cues have disappeared. Rather than relying on willpower alone, experts recommend redesigning the environment: placing fruit on the kitchen table instead of biscuits, or leaving running shoes beside the bed. In this way, the desired behaviour becomes the easiest option."],
+qs:[
+{type:'fact',p:0,hl:'when the same action is repeated in the same situation',q:'According to paragraph 1, how do habits develop?',o:['By repeating an action in the same situation','By making a conscious decision every day','By avoiding stable routines','By changing the setting of an action often'],why:'"when the same action is repeated in the same situation, the brain gradually links the situation to the action."'},
+{type:'vocab',p:0,hl:'trigger',q:'The word "trigger" in the passage is closest in meaning to',o:['set off','prevent','record','delay'],why:'trigger = tetiklemek, başlatmak → set off.'},
+{type:'fact',p:1,hl:'A cue, such as a time of day or a place',q:'According to paragraph 2, what is the function of a cue?',o:['It signals that a behaviour is about to start.','It is the reward that follows a behaviour.','It is the behaviour itself.','It removes the craving for a reward.'],why:'"A cue ... signals that a behaviour is about to begin."'},
+{type:'neg',p:1,q:'According to paragraph 2, all of the following are parts of the habit loop EXCEPT',o:['a decision','a cue','a routine','a reward'],why:'Döngü üç parçadan oluşuyor: cue, routine, reward. Bilinçli karar (decision) bu parçalardan biri değil.'},
+{type:'rhet',p:2,hl:'A frequently cited claim holds that a habit can be established in twenty-one days',q:'Why does the author mention the claim about twenty-one days?',o:['To contrast a popular belief with research findings','To support the advice given in paragraph 4','To show that simple habits form very quickly','To explain why volunteers missed some days'],why:'Yazar popüler iddiayı aktarıp hemen "but a study ... found" diyerek araştırma bulgusuyla karşılaştırıyor.'},
+{type:'inf',p:2,hl:'Missing a single day, however, had little effect',q:'What can be inferred from paragraph 3 about forming a habit?',o:['Occasional mistakes do not ruin the process.','A habit can only form without any breaks.','Demanding habits form faster than simple ones.','Most people need exactly eight months.'],why:'Bir günü kaçırmak süreci pek etkilemiyor → ara sıra aksamak alışkanlığı bozmaz.'},
+{type:'vocab',p:3,hl:'drop',q:'The word "drop" in the passage is closest in meaning to',o:['give up','pick up','repeat','notice'],why:'drop a habit = bir alışkanlığı bırakmak → give up.'},
+{type:'simp',p:3,hl:'Rather than relying on willpower alone, experts recommend redesigning the environment: placing fruit on the kitchen table instead of biscuits, or leaving running shoes beside the bed.',q:'Which sentence best expresses the essential information in the highlighted sentence?',o:['Experts suggest changing your surroundings instead of depending only on willpower.','Experts believe that willpower is the only way to change habits.','Experts recommend eating fruit and running every morning.','Experts say that biscuits should never be kept in the kitchen.'],why:'Ana fikir: yalnız iradeye güvenme, çevreni yeniden düzenle. Meyve ve ayakkabı sadece örnek.'},
+{type:'ins',p:3,s:'Without these reminders, the old routine is no longer triggered automatically.',marked:'Because habits depend on context, changing the context can be an effective way to change behaviour. [A] People who move to a new city or start a new job often find it easier to drop old habits, since the familiar cues have disappeared. [B] Rather than relying on willpower alone, experts recommend redesigning the environment: placing fruit on the kitchen table instead of biscuits, or leaving running shoes beside the bed. [C] In this way, the desired behaviour becomes the easiest option. [D]',a:'B',why:'"these reminders" = bir önceki cümledeki "the familiar cues". Cümle, ipuçları kaybolunca eski rutinin neden tetiklenmediğini açıklıyor.'},
+{type:'sum',intro:'Habits are behaviours that become automatic through repetition.',o:['Repeating an action in the same context links the context to the behaviour.','Habits work as a loop of cue, routine and reward.','Changing the environment is often more effective than relying on willpower.','A habit can always be formed in exactly twenty-one days.','Drinking water after breakfast is the most common habit.','People who change jobs usually develop worse habits.'],why:'İlk üçü metnin ana fikirleri. 21 gün iddiası metinde çürütülüyor; diğer ikisi ya ayrıntı ya da metinde yok.'}
+]},
+{id:'p06',t:'Coral Reefs Under Pressure',topic:'Deniz biyolojisi',paras:[
+"Coral reefs cover less than one percent of the ocean floor, yet they support roughly a quarter of all marine species. A reef is built by tiny animals called polyps, which produce hard skeletons of calcium carbonate. Over thousands of years, these skeletons accumulate into vast structures that provide food and shelter for fish, crabs and countless other organisms. Reefs also protect coastlines by absorbing the energy of waves, and they support fishing and tourism industries worth billions of dollars.",
+"The success of reef-building corals depends on a partnership. Inside the tissues of each polyp live microscopic algae that use sunlight to produce sugars, most of which they pass on to the coral. In return, the algae receive shelter and nutrients. This relationship explains why most reefs grow in clear, shallow water, where sunlight can easily reach the algae. It also gives corals their bright colours.",
+"When the water becomes too warm, the partnership breaks down. Stressed corals expel their algae and turn white, a process known as bleaching. A bleached coral is not dead, but it is starving, and if high temperatures last for several weeks it may not recover. Since the 1980s, mass bleaching events have become more frequent as ocean temperatures have risen. In 2016 and 2017, for example, about half of the corals in the northern Great Barrier Reef died.",
+"Scientists are exploring ways to help reefs survive. Some are breeding corals that tolerate heat better and transplanting them onto damaged reefs. Others focus on reducing local threats such as pollution and overfishing, which leave corals less able to cope with warming. Most researchers agree, however, that these efforts can only buy time. Without significant cuts in greenhouse gas emissions, they warn, many of the world's reefs may not survive this century."],
+qs:[
+{type:'fact',p:0,hl:'they support roughly a quarter of all marine species',q:'According to paragraph 1, why are coral reefs important for marine life?',o:['They support about 25 percent of all marine species.','They cover a quarter of the ocean floor.','They produce food for polyps in deep water.','They prevent fish from being caught by fishermen.'],why:'"support roughly a quarter of all marine species" → türlerin yaklaşık dörtte biri.'},
+{type:'vocab',p:0,hl:'accumulate',q:'The word "accumulate" in the passage is closest in meaning to',o:['build up','break down','move away','dissolve'],why:'accumulate = birikmek → build up.'},
+{type:'fact',p:1,hl:'most of which they pass on to the coral',q:'According to paragraph 2, what do the algae give to the coral?',o:['Sugars produced with sunlight','Shelter and nutrients','Hard skeletons','Protection from waves'],why:'Algler güneş ışığıyla şeker üretip çoğunu mercana veriyor. Barınak ve besin ise alglerin aldığı şey.'},
+{type:'inf',p:1,hl:'This relationship explains why most reefs grow in clear, shallow water',q:'What can be inferred from paragraph 2 about reefs in deep, dark water?',o:['Reef-building corals would find it hard to grow there.','They have more colourful corals.','They contain more algae than shallow reefs.','They are protected from bleaching.'],why:'Algler güneş ışığına muhtaç; ışık az olan derin suda resif oluşturan mercanlar zorlanır.'},
+{type:'vocab',p:2,hl:'expel',q:'The word "expel" in the passage is closest in meaning to',o:['push out','take in','feed','hide'],why:'expel = dışarı atmak → push out.'},
+{type:'rhet',p:2,hl:'In 2016 and 2017, for example',q:'Why does the author mention the Great Barrier Reef in paragraph 3?',o:['To give an example of the damage caused by mass bleaching','To show that bleached corals always recover','To describe the location of the largest reef','To argue that bleaching began in 2016'],why:'"for example" ile toplu ağarmanın verdiği zarara örnek veriliyor.'},
+{type:'neg',p:3,q:'According to paragraph 4, all of the following are ways to help reefs EXCEPT',o:['increasing the number of tourists','breeding heat-tolerant corals','reducing pollution','limiting overfishing'],why:'Turist sayısını artırmak önerilmiyor; diğer üçü paragrafta geçiyor.'},
+{type:'simp',p:2,hl:'A bleached coral is not dead, but it is starving, and if high temperatures last for several weeks it may not recover.',q:'Which sentence best expresses the essential information in the highlighted sentence?',o:['Bleached corals are still alive but weak, and long heat waves can kill them.','Bleached corals die immediately when temperatures rise.','Corals stop eating for several weeks every year.','Starving corals always recover once the water cools.'],why:'Ağarmış mercan ölü değil ama aç; sıcaklık haftalarca sürerse ölebilir.'},
+{type:'ins',p:3,s:'Such measures make reefs healthier and more resilient.',marked:'Scientists are exploring ways to help reefs survive. [A] Some are breeding corals that tolerate heat better and transplanting them onto damaged reefs. [B] Others focus on reducing local threats such as pollution and overfishing, which leave corals less able to cope with warming. [C] Most researchers agree, however, that these efforts can only buy time. [D] Without significant cuts in greenhouse gas emissions, they warn, many of the world\'s reefs may not survive this century.',a:'C',why:'"Such measures" kirlilik ve aşırı avlanmayı azaltmaya işaret ediyor; ardından gelen "however" bu olumlu etkiye sınır koyuyor.'},
+{type:'sum',intro:'Coral reefs are rich ecosystems that are increasingly threatened.',o:['Reefs support a large share of marine life and protect coastlines.','Corals depend on algae that live inside them and need sunlight.','Warmer water causes bleaching, and only cutting emissions can save most reefs.','Polyps are the largest animals living on coral reefs.','Reefs grow fastest in cold, deep water.','Tourism is the main cause of coral bleaching.'],why:'İlk üçü ana fikirler. Diğerleri yanlış ya da metinde yok.'}
+]},
+{id:'p07',t:'The Printing Press and the Spread of Knowledge',topic:'Tarih',paras:[
+"Before the middle of the fifteenth century, books in Europe were copied by hand, usually by monks working in monasteries. A single copy of a long text could take months to produce, so books were rare and expensive, and most people never owned one. Around 1450, Johannes Gutenberg developed a printing press that used movable metal type. Individual letters could be arranged into pages, printed, and then reused, which made it possible to produce hundreds of identical copies quickly.",
+"The new technology spread with remarkable speed. Within fifty years, printing presses were operating in more than two hundred European cities, and millions of books had been printed. Because printed books were far cheaper than manuscripts, they reached merchants, teachers and craftsmen as well as scholars and the clergy. Rising demand for books, in turn, encouraged more people to learn to read.",
+"Printing also changed how knowledge was produced. When scholars copied texts by hand, errors crept in with every new copy, and different versions of the same work often disagreed. Printing allowed many readers in different places to study exactly the same text, making it easier to compare observations and correct mistakes. Some historians argue that this standardisation was essential to the scientific developments of the following centuries.",
+"Not everyone welcomed the change. Religious and political authorities worried that printed pamphlets could spread ideas they considered dangerous, and many governments introduced systems of licensing and censorship. Copyists, meanwhile, lost much of their work. Nevertheless, attempts to control printing were only partly successful, and by 1600 the printed word had become a central part of European intellectual life."],
+qs:[
+{type:'fact',p:0,hl:'A single copy of a long text could take months to produce',q:'According to paragraph 1, why were books rare before 1450?',o:['Copying them by hand took a very long time.','Monks were not allowed to copy long texts.','Few people in Europe wanted to read.','Metal type was too expensive to produce.'],why:'Tek bir kopya aylar sürüyordu, bu yüzden kitaplar az ve pahalıydı.'},
+{type:'vocab',p:0,hl:'identical',q:'The word "identical" in the passage is closest in meaning to',o:['exactly the same','very expensive','slightly different','carefully decorated'],why:'identical = tıpatıp aynı.'},
+{type:'fact',p:1,hl:'they reached merchants, teachers and craftsmen as well as scholars and the clergy',q:'According to paragraph 2, what was one effect of cheaper books?',o:['They reached a wider range of readers.','They were read only by scholars.','They replaced teachers in schools.','They reduced the number of printing presses.'],why:'Ucuz kitaplar tüccar, öğretmen ve zanaatkârlara da ulaştı.'},
+{type:'inf',p:1,hl:'Rising demand for books, in turn, encouraged more people to learn to read',q:'What can be inferred from paragraph 2 about literacy?',o:['It increased partly because books became more available.','It decreased after the printing press was invented.','It was already universal before 1450.','It had no connection to the price of books.'],why:'Kitap talebi arttıkça daha çok insan okumayı öğrendi → okuryazarlık kısmen kitaplar yaygınlaştığı için arttı.'},
+{type:'rhet',p:2,hl:'When scholars copied texts by hand, errors crept in with every new copy',q:'Why does the author mention errors in hand-copied texts?',o:['To explain an advantage of printed texts','To criticise the work of medieval scholars','To show that printing caused new errors','To describe how monks were trained'],why:'El yazmalarındaki hatalar, matbaanın sağladığı standart metin avantajını açıklamak için anılıyor.'},
+{type:'vocab',p:2,hl:'essential',q:'The word "essential" in the passage is closest in meaning to',o:['necessary','harmful','surprising','unrelated'],why:'essential = vazgeçilmez, gerekli.'},
+{type:'neg',p:3,q:'According to paragraph 4, all of the following were reactions to printing EXCEPT',o:['banning all books in Europe','licensing systems','censorship','concern among authorities'],why:'Kitapların tamamen yasaklanmasından söz edilmiyor; ruhsat, sansür ve endişe geçiyor.'},
+{type:'simp',p:3,hl:'Nevertheless, attempts to control printing were only partly successful, and by 1600 the printed word had become a central part of European intellectual life.',q:'Which sentence best expresses the essential information in the highlighted sentence?',o:['Efforts to control printing largely failed, and print became central to European thought by 1600.','Printing was completely controlled by governments until 1600.','By 1600, most Europeans had stopped reading printed books.','Intellectual life in Europe began only in 1600.'],why:'Kontrol çabaları kısmen başarılı oldu; 1600\'e gelindiğinde basılı söz merkezî hâle geldi.'},
+{type:'ins',p:1,s:'This growth was especially rapid in commercial centres such as Venice.',marked:'The new technology spread with remarkable speed. [A] Within fifty years, printing presses were operating in more than two hundred European cities, and millions of books had been printed. [B] Because printed books were far cheaper than manuscripts, they reached merchants, teachers and craftsmen as well as scholars and the clergy. [C] Rising demand for books, in turn, encouraged more people to learn to read. [D]',a:'B',why:'"This growth" matbaaların iki yüzden fazla şehre yayılmasını anlatan cümleye bağlanıyor.'},
+{type:'sum',intro:'The printing press transformed the spread of knowledge in Europe.',o:['Movable type made it possible to produce many identical copies quickly.','Cheaper books reached more people and encouraged reading.','Standard printed texts helped scholars compare and correct their work.','Gutenberg was a monk who copied books by hand.','Printing presses were banned in most European cities.','Copyists earned more money after 1450.'],why:'İlk üçü ana fikirler; diğerleri yanlış.'}
+]},
+{id:'p08',t:'Why Languages Change',topic:'Dilbilim',paras:[
+"Every living language is constantly changing. English speakers today would struggle to understand a text written a thousand years ago, and even texts from Shakespeare's time contain words and structures that modern readers find unfamiliar. Change affects every level of a language: its sounds, its vocabulary and its grammar. Because the process is gradual, however, speakers rarely notice it happening within their own lifetimes.",
+"Vocabulary changes most visibly. New words are created to describe new inventions and ideas, while others disappear as the things they name fall out of use. Words are also borrowed from other languages through trade, migration and conquest. English, for example, absorbed thousands of French words after the Norman Conquest of 1066. In addition, existing words often shift in meaning; \"nice\" once meant \"foolish\" before it came to mean \"pleasant\".",
+"Sound changes are slower but just as powerful. Between about 1400 and 1700, English underwent the Great Vowel Shift, in which the pronunciation of long vowels changed systematically. This is one reason why English spelling, which was largely fixed before the shift was complete, often fails to match modern pronunciation. Grammar changes too: Old English marked the role of nouns with endings, while modern English relies mainly on word order.",
+"Many people view language change as decline, complaining that young speakers are ruining the language. Linguists generally reject this view. They point out that every generation has made similar complaints, and that changes once considered errors are now accepted as standard. From a scientific perspective, change is neither good nor bad; it is simply a natural feature of any language that is used by a living community."],
+qs:[
+{type:'fact',p:0,hl:'Because the process is gradual, however, speakers rarely notice it',q:'According to paragraph 1, why do speakers rarely notice language change?',o:['It happens gradually.','It affects only vocabulary.','It stopped after Shakespeare\'s time.','It happens only in written texts.'],why:'"Because the process is gradual, ... speakers rarely notice it."'},
+{type:'vocab',p:1,hl:'absorbed',q:'The word "absorbed" in the passage is closest in meaning to',o:['took in','rejected','translated','forgot'],why:'absorb = içine almak, emmek → take in.'},
+{type:'rhet',p:1,hl:'"nice" once meant "foolish"',q:'Why does the author mention the word "nice"?',o:['To illustrate how a word\'s meaning can shift','To show that English borrowed words from French','To give an example of a word that disappeared','To explain the Great Vowel Shift'],why:'"words often shift in meaning" fikrine örnek.'},
+{type:'neg',p:1,q:'According to paragraph 2, all of the following are ways vocabulary changes EXCEPT',o:['words being pronounced more slowly','new words being created','words being borrowed','words changing their meaning'],why:'Telaffuzun yavaşlaması kelime değişimi yolu olarak geçmiyor.'},
+{type:'fact',p:2,hl:'English spelling, which was largely fixed before the shift was complete',q:'According to paragraph 3, why does English spelling often not match pronunciation?',o:['Spelling became fixed before a major sound change ended.','English never had a standard spelling.','French speakers changed English spelling.','Long vowels disappeared from English.'],why:'Yazım, ses değişimi bitmeden sabitlendi; bu yüzden telaffuzla uyuşmuyor.'},
+{type:'inf',p:2,hl:'modern English relies mainly on word order',q:'What can be inferred from paragraph 3 about word order in Old English?',o:['It was less important than in modern English.','It was exactly the same as in modern English.','It was fixed by the Great Vowel Shift.','It depended on French grammar.'],why:'Eski İngilizcede görevleri ekler gösteriyordu; demek ki sözcük sırası bugünkü kadar önemli değildi.'},
+{type:'vocab',p:3,hl:'decline',q:'The word "decline" in the passage is closest in meaning to',o:['deterioration','improvement','invention','agreement'],why:'decline = gerileme, kötüleşme.'},
+{type:'simp',p:3,hl:'They point out that every generation has made similar complaints, and that changes once considered errors are now accepted as standard.',q:'Which sentence best expresses the essential information in the highlighted sentence?',o:['People have always complained about change, and past "errors" are now normal usage.','Every generation makes more errors than the one before.','Linguists accept every complaint about modern language.','Standard English has never changed.'],why:'Her kuşak şikâyet etmiş; bir zamanlar hata sayılan şeyler bugün standart.'},
+{type:'ins',p:0,s:'Yet most of these changes would have seemed strange to earlier speakers.',marked:'Every living language is constantly changing. [A] English speakers today would struggle to understand a text written a thousand years ago, and even texts from Shakespeare\'s time contain words and structures that modern readers find unfamiliar. [B] Change affects every level of a language: its sounds, its vocabulary and its grammar. [C] Because the process is gradual, however, speakers rarely notice it happening within their own lifetimes. [D]',a:'D',why:'Konuşanlar değişimi fark etmiyor, "Yet" ile eklenen cümle: yine de bu değişiklikler önceki kuşaklara tuhaf gelirdi. Mantıksal olarak sona oturuyor.'},
+{type:'sum',intro:'All living languages change over time.',o:['Vocabulary changes through new words, borrowing and shifts in meaning.','Sounds and grammar also change, as the Great Vowel Shift shows.','Linguists see change as natural rather than as a sign of decline.','Shakespeare invented most modern English words.','Young people are ruining the English language.','French replaced English after 1066.'],why:'İlk üçü ana fikirler; diğerleri yanlış ya da yazarın reddettiği görüşler.'}
+]}
+);
+
+DAILY.push(
+{id:'d07',kind:'daily',t:'Email: Room booking confirmation',topic:'E-posta',paras:[
+"From: Campus Facilities\nTo: Sara Kim\nSubject: Booking confirmed – Room C204\n\nDear Sara,\nYour booking for Room C204 on Friday, 14 March, from 3:00 to 5:00 p.m. has been confirmed. The room has a projector, but please bring your own laptop adapter, as adapters are no longer provided. If you need to cancel, please do so at least 24 hours in advance; late cancellations may result in your booking privileges being suspended for two weeks.\n\nCampus Facilities Team"],
+qs:[
+{type:'rhet',p:0,q:'What is the main purpose of the email?',o:['To confirm a room booking','To cancel a room booking','To advertise a new projector','To ask Sara to return an adapter'],why:'Konu satırı ve ilk cümle: rezervasyon onaylandı.'},
+{type:'fact',p:0,hl:'please bring your own laptop adapter',q:'What should Sara bring to the room?',o:['A laptop adapter','A projector','A booking form','A key to the room'],why:'"please bring your own laptop adapter"'},
+{type:'inf',p:0,hl:'late cancellations may result in your booking privileges being suspended',q:'What will probably happen if Sara cancels two hours before the booking?',o:['She may be unable to book rooms for a while.','She will have to pay a fine.','The room will be given to her free next time.','Nothing will happen.'],why:'24 saatten geç iptal → rezervasyon hakkı iki hafta askıya alınabilir.'}]},
+{id:'d08',kind:'daily',t:'Notice: Gym schedule change',topic:'Duyuru',paras:[
+"UNIVERSITY SPORTS CENTRE\nFrom Monday, the swimming pool will open at 7:00 a.m. instead of 6:30 a.m. on weekdays. Weekend hours remain unchanged. The early opening has been cancelled because of a shortage of lifeguards. We are currently recruiting; students with a valid lifeguard certificate are encouraged to apply at the reception desk. Members who regularly swim before 7:00 may request a partial refund of this term's fee."],
+qs:[
+{type:'fact',p:0,hl:'because of a shortage of lifeguards',q:'Why is the pool opening later?',o:['There are not enough lifeguards.','The pool is being repaired.','Few people swim early in the morning.','The weekend schedule has changed.'],why:'"because of a shortage of lifeguards"'},
+{type:'neg',p:0,q:'According to the notice, which of the following is NOT true?',o:['Weekend hours will also change.','Weekday opening time is now 7:00 a.m.','Students can apply to be lifeguards.','Some members may get money back.'],why:'"Weekend hours remain unchanged" → hafta sonu değişmiyor.'},
+{type:'vocab',p:0,hl:'recruiting',q:'The word "recruiting" in the notice is closest in meaning to',o:['looking for new staff','training swimmers','closing early','reducing fees'],why:'recruit = eleman almak, işe almak.'}]},
+{id:'d09',kind:'daily',t:'Advertisement: Room for rent',topic:'İlan',paras:[
+"ROOM AVAILABLE – 10 minutes' walk from campus\nFurnished single room in a quiet three-bedroom flat. Shared kitchen and bathroom. Rent: $520 per month, including water and internet; electricity is split equally between the three tenants. Available from 1 September for a minimum of six months. Non-smokers only, and no pets, please. If interested, send a short message about yourself to Tom at the number below. Viewings on weekday evenings."],
+qs:[
+{type:'fact',p:0,hl:'including water and internet',q:'What is included in the rent?',o:['Water and internet','Electricity and water','Only internet','All bills'],why:'Kira su ve interneti kapsıyor; elektrik ayrıca bölüşülüyor.'},
+{type:'inf',p:0,hl:'for a minimum of six months',q:'Who would probably NOT be accepted as a tenant?',o:['A student who needs the room for one summer month','A non-smoking graduate student','A student who wants to stay for a year','A quiet student without pets'],why:'En az altı ay şartı var; bir aylık kalış uygun değil.'},
+{type:'rhet',p:0,q:'What is the purpose of the advertisement?',o:['To find someone to rent a room','To sell furniture from a flat','To find a new flatmate for a three-month trip','To advertise a student residence hall'],why:'Bir oda kiraya veriliyor.'}]},
+{id:'d10',kind:'daily',t:'Email: Feedback on your draft',topic:'E-posta',paras:[
+"From: Prof. Alvarez\nTo: Daniel Ortiz\nSubject: Re: Draft of research proposal\n\nDear Daniel,\nThank you for sending your draft. Your research question is clear and interesting, and the literature review is well organised. However, the methods section needs more detail: please explain how you will select participants and why a survey is more suitable than interviews. I would also suggest shortening the introduction. Please send a revised version by next Friday, and feel free to come to my office hours on Tuesday if you would like to discuss it.\n\nBest wishes,\nProf. Alvarez"],
+qs:[
+{type:'fact',p:0,hl:'the methods section needs more detail',q:'Which part of the draft does the professor say needs more detail?',o:['The methods section','The research question','The literature review','The conclusion'],why:'"the methods section needs more detail"'},
+{type:'inf',p:0,hl:'why a survey is more suitable than interviews',q:'What can be inferred about Daniel\'s planned research?',o:['He plans to use a survey.','He has already interviewed participants.','He has not chosen a research question.','He wants to cancel the project.'],why:'Profesör anketin neden mülakattan uygun olduğunu açıklamasını istiyor → Daniel anket kullanmayı planlıyor.'},
+{type:'vocab',p:0,hl:'revised',q:'The word "revised" in the email is closest in meaning to',o:['improved and corrected','printed','shorter','translated'],why:'revised version = düzeltilmiş, gözden geçirilmiş sürüm.'}]},
+{id:'d11',kind:'daily',t:'Text messages: Group project',topic:'Mesajlaşma',paras:[
+"Priya (18:02): Hi all, the presentation is on Thursday. Can we meet tomorrow to practise?\nJonas (18:05): Tomorrow I've got work until 6. Could we do 7 instead?\nPriya (18:06): 7 is fine for me. Lena?\nLena (18:20): Sorry, just saw this. 7 works, but I'll have to leave by 8:30 to catch the last bus.\nPriya (18:21): Perfect, that's enough time. I'll book a room in the library and send you the slides tonight."],
+qs:[
+{type:'fact',p:0,hl:'Could we do 7 instead?',q:'Why does Jonas suggest meeting at 7?',o:['He works until 6.','He has a class at 6.','The library opens at 7.','He has to catch a bus at 6.'],why:'"Tomorrow I\'ve got work until 6."'},
+{type:'fact',p:0,hl:'I\'ll book a room in the library',q:'What will Priya do next?',o:['Book a room and send the slides','Cancel the presentation','Change the presentation date','Meet Lena at the bus stop'],why:'Priya oda ayırıp slaytları gönderecek.'},
+{type:'inf',p:0,hl:'I\'ll have to leave by 8:30',q:'What can be inferred about the meeting?',o:['It will last no longer than about an hour and a half.','It will take place on Thursday.','Lena cannot attend.','Jonas will arrive late.'],why:'Saat 7\'de başlayıp Lena 8.30\'da ayrılacak; Priya "yeterli" diyor → en fazla bir buçuk saat.'}]},
+{id:'d12',kind:'daily',t:'Notice: Lost and found',topic:'Duyuru',paras:[
+"LOST PROPERTY – STUDENT UNION\nItems found in the Student Union building are kept at the information desk for 30 days. After that, unclaimed clothing is donated to charity, and electronic devices are passed to campus security. To collect an item, you must describe it accurately and show your student ID. We currently have several umbrellas, a black backpack, two water bottles and a silver laptop."],
+qs:[
+{type:'fact',p:0,hl:'you must describe it accurately and show your student ID',q:'What must students do to collect a lost item?',o:['Describe it and show their student ID','Pay a small fee','Fill in a form online','Contact campus security first'],why:'"you must describe it accurately and show your student ID"'},
+{type:'inf',p:0,hl:'electronic devices are passed to campus security',q:'Where will the silver laptop probably be after 30 days if nobody claims it?',o:['With campus security','At a charity shop','At the information desk','In the library'],why:'Sahibi çıkmayan elektronik cihazlar 30 gün sonra güvenliğe veriliyor.'},
+{type:'vocab',p:0,hl:'unclaimed',q:'The word "unclaimed" in the notice is closest in meaning to',o:['not collected by the owner','damaged','expensive','recently found'],why:'unclaimed = sahibi çıkmamış, alınmamış.'}]}
+);
+
+{const BUILD_SRC3=`
+Have you finished the assignment yet?|I still need to write the conclusion.|yet|still olumlu cümlede fiilden önce: I still need. yet olumsuz/soru içindir.|order
+Why are you late?|The train was delayed because of the snow.|because|because + cümle; because of + isim (because of the snow).|prep
+What did the professor say about the exam?|She said that it would be easier than last year.|will|Dolaylı anlatımda zaman geri kayar: will → would.|verb
+Where should I put these books?|You can leave them on the shelf by the window.|in|Rafın üstü: on the shelf.|prep
+Do you know where the seminar room is?|It is on the second floor next to the lift.|in|Kat için on: on the second floor.|prep
+Did you enjoy the field trip?|It was one of the best trips I have ever taken.|most|Üstünlük derecesi: one of the best + çoğul isim.|gram
+How often do you go to the library?|I usually go there three times a week.|always|Sıklık zarfı ana fiilden önce: usually go.|order
+Who is giving the lecture today?|A visiting professor from Japan is giving it.|gives|Şu an süren/planlı olay: is giving.|verb
+Why did you choose this course?|I was interested in learning more about economics.|interesting|Kişinin hissi -ed: I was interested in.|vocab
+What would you do if you had more time?|I would travel and learn another language.|will|İkinci tip koşul: if + geçmiş, would + yalın fiil.|verb
+Is the cafeteria open now?|No, it closes at three on Fridays.|in|Saatle at: at three.|prep
+Have you ever been to a conference?|I went to one in Berlin last year.|have|Geçmişte belirli zaman (last year) → simple past: went.|verb
+What do you think of the new schedule?|I think it is much better than the old one.|more|Kısa sıfat: better (more good değil); much ile güçlendirilir.|gram
+Can you help me with my presentation?|I would be happy to help you after class.|helping|be happy + to + yalın fiil.|verb
+Where did you hear about this scholarship?|A friend told me about it last week.|said|Kişiye söylemek: tell someone (said me değil).|vocab
+How long does the bus take?|It takes about twenty minutes to get to campus.|spends|Süre: it takes + süre + to + fiil.|vocab
+Who wrote this report?|It was written by a team of students.|from|Edilgende yapan: by.|prep
+Are you going to the career fair?|I might go if I finish my essay in time.|will|Koşul yan cümlesinde geniş zaman: if I finish.|verb
+What is the best way to improve my writing?|You should read widely and write something every day.|reading|should + yalın fiil: read.|verb
+Did the experiment work?|Unfortunately the results were not what we expected.|which|what = the thing that: not what we expected.|gram`;
+ const base=BUILDS.length;BUILD_SRC3.trim().split('\n').forEach((l,i)=>{const [q,a,x,why,cat]=l.split('|').map(s=>s.trim());BUILDS.push({id:'bs'+(base+i),q,a:a.replace(/[.?!]$/,''),end:/\?$/.test(a)?'?':'.',x,why,cat});});}
+
+PARA.push(
+{id:'pa19',src:'Regular exercise significantly reduces the risk of heart disease.',
+ models:['People who exercise regularly are much less likely to develop heart disease.','The chance of developing heart problems falls considerably when people exercise on a regular basis.'],
+ keys:['düzenli:regular,frequent,routine,often','egzersiz:exercis,physical activity,workout,sport,active','azalma:reduc,lower,less likely,fall,decreas,cut','risk:risk,chance,likel,probab','kalp hastalığı:heart'],keep:['heart','disease','exercise'],
+ d:['Heart disease prevents people from exercising regularly.|Neden-sonuç ters çevrilmiş.','Regular exercise significantly increases the risk of heart disease.|Anlam tersine dönmüş (reduce → increase).','Exercise is popular among people with heart disease.|Riskin azalması fikri kaybolmuş.'],
+ tip:'Fiili sıfata çevir: "reduces the risk" → "are less likely to".'},
+{id:'pa20',src:'The museum was closed for two years while its roof was being repaired.',
+ models:['For two years, the museum did not open to visitors because work was being done on its roof.','For two years, visitors were kept out of the museum because builders were fixing its roof.'],
+ keys:['müze:museum','kapalı:clos,shut,not open,did not open,kept out,inaccessible','iki yıl:two year,2 year','çatı:roof','onarım:repair,work,renovat,fix,restor'],keep:['museum','roof'],
+ d:['The museum repaired its roof in two days.|Süre değişmiş.','The roof was closed while the museum was being repaired.|Öğeler yer değiştirmiş.','The museum stayed open for two years despite the roof.|Anlam tersine dönmüş.'],
+ tip:'"while" yan cümlesini "because" ya da isim öbeğiyle (roof repairs) kur.'},
+{id:'pa21',src:'Many experts believe that artificial intelligence will transform the job market.',
+ models:['According to many specialists, the job market is likely to be changed dramatically by artificial intelligence.','A large number of experts expect artificial intelligence to reshape employment.'],
+ keys:['uzmanlar:expert,specialist,analyst,scholar','çokluk:many,numerous,a number,large number,most','düşünce:believe,think,expect,predict,according,view,likely','yapay zekâ:artificial intelligence,AI','dönüşüm:transform,chang,reshap,revolution,alter','iş piyasası:job,employment,labour,labor,work'],keep:['artificial','intelligence'],
+ d:['Artificial intelligence believes that experts will transform the job market.|Özne ve nesne karışmış.','Few experts think that AI will affect jobs.|Miktar değişmiş (many → few).','Many experts have proven that AI destroyed the job market.|Tahmin kesin geçmiş olaya dönüşmüş.'],
+ tip:'"Many experts believe that X will…" → "X is expected by many experts to…".'},
+{id:'pa22',src:'Despite heavy rain, thousands of people attended the outdoor concert.',
+ models:['Although it rained heavily, the open-air concert was attended by thousands of people.','Thousands of fans went to the outdoor concert even though the rain was heavy.'],
+ keys:['yağmur:rain,storm,wet,downpour','şiddetli:heav,strong,intense,pour','binlerce:thousand','katılım:attend,went,came,turn,present,join','açık hava konseri:concert'],keep:['concert','outdoor'],
+ d:['Because of heavy rain, the concert was cancelled.|"Despite" (rağmen) "because of" (yüzünden) olmuş.','Thousands of people stayed at home because of the rain.|Anlam tersine dönmüş.','Heavy rain was caused by thousands of people at the concert.|Neden-sonuç uydurulmuş.'],
+ tip:'"Despite + isim" ↔ "although / even though + cümle".'},
+{id:'pa23',src:'The new policy is intended to make public services more accessible to elderly people.',
+ models:['The aim of the new policy is to help older people use public services more easily.','Under the new policy, public services should become easier for elderly citizens to access.'],
+ keys:['politika:policy,rule,measure,regulation','amaç:intend,aim,goal,purpose,should,design,meant','kamu hizmeti:public service,service','erişim:access,easier,easily,reach,use','yaşlılar:elder,older,senior,aged'],keep:['public','services','policy'],
+ d:['The new policy makes elderly people work in public services.|Anlam değişmiş.','The new policy makes public services harder for elderly people to use.|Anlam tersine dönmüş.','Elderly people designed the new policy.|Özne değişmiş.'],
+ tip:'"is intended to" → "the aim of … is to".'},
+{id:'pa24',src:'Most of the participants found the instructions difficult to follow.',
+ models:['The majority of participants had trouble following the instructions.','For most participants, the instructions were hard to understand.'],
+ keys:['çoğunluk:most,majority,large number,many','katılımcı:participant,subject,volunteer','talimat:instruction,direction,guideline','zorluk:difficult,hard,trouble,struggl,confus,challeng','takip:follow,understand,comprehend'],keep:['participants','instructions'],
+ d:['Most of the participants found the instructions easy to follow.|Anlam tersine dönmüş.','Only a few participants read the instructions.|Miktar ve anlam değişmiş.','The instructions found the participants difficult.|Özne ve nesne yer değiştirmiş.'],
+ tip:'"found X difficult" → "had trouble with X / X was hard for them".'},
+{id:'pa25',src:'As the population ages, demand for healthcare is expected to rise.',
+ models:['Healthcare will probably be needed more as the proportion of older people increases.','An ageing population is likely to lead to greater demand for medical care.'],
+ keys:['nüfus:population,people,society,citizen','yaşlanma:age,ageing,aging,older,elder','talep:demand,need,requir','sağlık:health,medical,care','artış:rise,increas,grow,greater,more,higher','beklenti:expect,likely,probabl,predict,will'],keep:['healthcare','population'],
+ d:['As the population ages, demand for healthcare is expected to fall.|Anlam tersine dönmüş.','Better healthcare is making the population younger.|Neden-sonuç değişmiş.','The population is ageing because of high healthcare demand.|Neden-sonuç ters çevrilmiş.'],
+ tip:'"As X happens, Y is expected to rise" → "X is likely to lead to greater Y".'},
+{id:'pa26',src:'Scientists have not yet found a reliable way to predict earthquakes.',
+ models:['There is still no dependable method that scientists can use to forecast earthquakes.','Researchers remain unable to forecast earthquakes in a reliable way.'],
+ keys:['bilim insanı:scientist,researcher,expert','olumsuz:not,no,unable,yet to','henüz:yet,still,remain,so far','güvenilir:reliab,dependab,accura,trustworth,consistent','tahmin:predict,forecast,anticipat','deprem:earthquake,quake,seismic'],keep:['earthquakes'],
+ d:['Scientists have found a reliable way to predict earthquakes.|Olumsuzluk kaybolmuş.','Earthquakes have prevented scientists from working.|Anlam değişmiş.','Scientists predicted the last earthquake reliably.|Genel durum tek bir olaya dönüşmüş.'],
+ tip:'"have not yet found" → "there is still no / remain unable to".'}
+);
+
+REG.push(
+{s:'The researchers [figured out] why the samples were contaminated.',a:'determined',d:['figured','guessed out','made out'],why:'figure out → determine / establish / identify'},
+{s:'The study [points out] that the sample size was small.',a:'notes',d:['shows up','points','says out'],why:'point out → note / indicate / observe'},
+{s:'Unemployment [went down] after the reforms.',a:'decreased',d:['fell down','reduced','got down'],why:'go down → decrease / decline / fall. "reduce" geçişlidir: something reduces something.'},
+{s:'The authors [talk about] three possible explanations.',a:'discuss',d:['discuss about','speak','tell'],why:'talk about → discuss (discuss edat almaz).'},
+{s:'The experiment was [really] successful.',a:'highly',d:['so much','super','totally really'],why:'really / super / so → highly / extremely / remarkably'},
+{s:'The government [set up] a committee to examine the problem.',a:'established',d:['set','put up','made up'],why:'set up → establish / create / found'},
+{s:'Researchers [carried on] the study for another five years.',a:'continued',d:['carried','went on with to','kept up on'],why:'carry on → continue'},
+{s:'We need to [think about] the long-term effects.',a:'consider',d:['think','think on','mind about'],why:'think about → consider / take into account'},
+{s:'Some scientists [don\'t agree with] this interpretation.',a:'dispute',d:['disagree','don\'t like','are against of'],why:'don\'t agree with → dispute / challenge / reject'},
+{s:'The results [show] that the drug is safe.',a:'demonstrate',d:['tell','show up','say'],why:'show → demonstrate / indicate / reveal'},
+{s:'The number of cases [went up a lot] in 2020.',a:'rose sharply',d:['raised a lot','grew up much','went higher lots'],why:'went up a lot → rose sharply / increased dramatically'},
+{s:'The new method [is better than] the old one in several ways.',a:'is superior to',d:['is more better than','is superior than','is gooder than'],why:'is better than → is superior to (superior "to" ile kullanılır).'}
+);
+COLL.push(
+{s:'The study ___ light on the causes of the disease.',a:'sheds',d:['makes','gives off','puts'],why:'shed / throw light on something'},
+{s:'Several factors ___ a role in climate change.',a:'play',d:['make','do','act'],why:'play a role / a part in something'},
+{s:'The data ___ the hypothesis that sleep improves memory.',a:'support',d:['help up','hold','agree'],why:'support / confirm a hypothesis'},
+{s:'Researchers ___ a survey of 2,000 households.',a:'carried out',d:['made out','did up','took out'],why:'carry out / conduct a survey'},
+{s:'The new policy has ___ concerns among teachers.',a:'raised',d:['risen','grown','lifted'],why:'raise concerns / questions. rise geçişsizdir.'},
+{s:'It is difficult to ___ conclusions from such a small sample.',a:'draw',d:['make out','pull','take'],why:'draw / reach a conclusion'},
+{s:'The government plans to ___ a new tax on sugar.',a:'introduce',d:['make in','bring','open'],why:'introduce / impose a tax'},
+{s:'The experiment ___ unexpected results.',a:'yielded',d:['made','did','got'],why:'yield / produce results'},
+{s:'Students should ___ advantage of the library\'s resources.',a:'take',d:['make','get','have'],why:'take advantage of something'},
+{s:'The author ___ a strong argument against censorship.',a:'makes',d:['does','tells','says'],why:'make / present an argument'},
+{s:'Rising sea levels ___ serious problems for island nations.',a:'present',d:['give','do','show up'],why:'present / pose problems'},
+{s:'The committee ___ a decision after a long discussion.',a:'reached',d:['did','arrived','got to make'],why:'reach / make a decision'}
+);
+
 /* ===================== Modül 2 (İngilizce): Akademik laboratuvar =====================
    Akademik okuma (TOEFL soru tipleri) · Complete the Words (C-test) · paraphrase · akademik üslup ve eşdizim.
    Veri: data/reading.js (PASSAGES, PARA, REG, COLL). Bağımlılık yok, tamamen çevrimdışı çalışır.
@@ -6142,8 +6378,39 @@ function paraScore(it,txt){
   const sc=[...new Set(sw.filter(w=>!AC_STOP.has(w)&&!keep.has(w)))],gs=new Set(gw.map(acStem));
   const reused=sc.filter(w=>gs.has(acStem(w)));const ovl=sc.length?reused.length/sc.length:0;
   const ratio=gw.length/sw.length;const same=low.trim()===(' '+sw.join(' ')+' ').trim();
-  const ok=!same&&cov>=0.75&&run<6&&ovl<0.75&&ratio>=0.5&&ratio<=2.2;
-  return{ok,cov,miss,run,ovl,reused,ratio,same};
+  const flip=paraFlip(sw,gw);
+  const ok=!same&&cov>=0.75&&run<6&&ovl<0.75&&ratio>=0.5&&ratio<=2.2&&!flip.flip;
+  return{ok,cov,miss,run,ovl,reused,ratio,same,flip};
+}
+/* Anlam tersine döndü mü: olumsuzluk sayısının tek/çift farkı + zıt anlamlı kelime değişimlerinin tek/çift sayısı.
+   "increased" → "did not decrease": iki değişim (olumsuzluk + zıt kelime) → anlam aynı; yalnız biri → ters.
+   Örtük olumsuzluk da sayılır: fail, lack, few, unknown, irregular (= not regular) … "not only", "a few", "no choice but" sayılmaz. */
+const AC_NEG=new Set("not no never none nothing nobody nowhere neither nor without hardly rarely seldom scarcely cannot unable unless few little absent".split(' '));
+const AC_IMPL=new Set("unknown unclear unlikely uncertain unaware unable impossible insufficient inadequate ineffective incomplete incorrect inaccurate unnecessary unsuccessful".split(' '));
+const AC_ANT=[['increas\\w*','decreas\\w*'],['ris(e|es|en|ing)|rose','fall(s|en|ing)?|fell'],['more','less|fewer'],['higher','lower'],['larger|bigger|greater','smaller'],
+  ['positive\\w*','negative\\w*'],['strengthen\\w*','weaken\\w*'],['improv\\w*','worsen\\w*|deteriorat\\w*'],['before','after'],['earlier','later'],
+  ['caus\\w*','prevent\\w*'],['support\\w*','oppos\\w*'],['accept\\w*','reject\\w*'],['benefi\\w*','harm\\w*'],['advantages?','disadvantages?'],
+  ['gain\\w*','loss\\w*|lose|loses|lost'],['expand\\w*|grow\\w*|grew','shrink\\w*|shrank|declin\\w*'],['similar\\w*','differ\\w*'],
+  ['includ\\w*','exclud\\w*'],['eas(y|ier|ily)','hard(er)?|difficult\\w*'],['strong\\w*','weak\\w*'],['high','low'],['most','least'],['always','never'],
+  ['major','minor'],['common\\w*','rare\\w*'],['fast\\w*|quick\\w*|rapid\\w*','slow\\w*'],['clos(e|es|ed|ing|ure)|shut\\w*','open\\w*'],['warm\\w*|hot\\w*','cool\\w*|cold\\w*']]
+  .map(([a,b])=>[new RegExp('^('+a+')$'),new RegExp('^('+b+')$')]);
+function paraNeg(ws,other){
+  const os=new Set(other.map(acStem));let n=0;
+  ws.forEach((w,i)=>{
+    if(w==='not'&&ws[i+1]==='only')return;
+    if((w==='few'||w==='little')&&ws[i-1]==='a')return;
+    if((w==='no'||w==='nothing')&&(ws[i+1]==='but'||ws[i+2]==='but'))return; /* no choice but, nothing but = olumlu */
+    if(AC_NEG.has(w)||/n't$/.test(w)||/^(fail|lack)/.test(w)||AC_IMPL.has(w)){n++;return;}
+    const m=/^(un|in|im|ir|il|dis|non)([a-z]{4,})$/.exec(w);if(m&&os.has(acStem(m[2])))n++;
+  });
+  return n;
+}
+function paraFlip(sw,gw){
+  const hasR=(ws,re)=>ws.some(w=>re.test(w));const pairs=[];
+  for(const [A,B] of AC_ANT){const sA=hasR(sw,A),sB=hasR(sw,B),gA=hasR(gw,A),gB=hasR(gw,B);
+    if((sA&&!sB&&gB&&!gA)||(sB&&!sA&&gA&&!gB))pairs.push(gw.find(w=>A.test(w)||B.test(w))||'');}
+  const negDiff=Math.abs(paraNeg(sw,gw)-paraNeg(gw,sw))%2;
+  return{flip:!!((negDiff+pairs.length)%2),negDiff,pairs};
 }
 function paraPick(it){
   it=it||acPick(PARA,x=>x.id,1)[0];const why={};const opts=[it.models[0]];
@@ -6172,10 +6439,23 @@ EXTRA_CHECK.paraWrite=e=>{
     li(r.run<6,`Kaynaktan art arda kopyalanan en uzun kısım: ${r.run} kelime${r.run>=6?' (6 ve üstü kopya sayılır)':''}`)+
     li(r.ovl<0.75,`Kaynaktaki asıl kelimelerin %${Math.round(r.ovl*100)}'ini tekrar kullandın${r.ovl>=0.75?' (eş anlamlı bul)':''}`)+
     li(r.ratio>=0.5&&r.ratio<=2.2,`Uzunluk: kaynağın ${r.ratio.toFixed(1)} katı`)+
-    `<div class="muted" style="font-weight:700;font-size:12px;margin-top:4px">Otomatik kontrol yalnız anlam parçalarına ve kopyaya bakar; dilbilgisini ve anlamın tersine dönmesini yakalayamaz. Cümleni aşağıdaki örneklerle karşılaştır.</div>`;
-  e.noteHTML=note;return{ok:r.ok,note:'',given};
+    li(!r.flip.flip,r.flip.flip?`Anlam tersine dönmüş olabilir: ${r.flip.negDiff?'olumsuzluk (not, never, no…) eklendi ya da çıkarıldı':''}${r.flip.negDiff&&r.flip.pairs.length?' · ':''}${r.flip.pairs.length?'zıt anlamlı kelime: '+esc(r.flip.pairs.join(', ')):''}`:'Anlam yönü korunmuş (olumsuzluk ve zıt kelime kontrolü)')+
+    `<div class="muted" style="font-weight:700;font-size:12px;margin-top:4px">Otomatik kontrol tahmindir; dilbilgisine bakmaz ve bilmediği eş anlamlıları kaçırabilir. Cümleni örneklerle karşılaştır; anlam gerçekten aynıysa “Bence doğru”ya dokun.</div>`;
+  e.noteHTML=note;e.prevBox=JSON.parse(JSON.stringify(acD().items[e.it.id]||null));return{ok:r.ok,note:'',given};
 };
-EXTRA_ANSWER.paraWrite=e=>`${e.noteHTML||''}<div class="ac-models"><b>Örnek paraphrase'ler</b>${e.it.models.map(m=>`<div>• ${esc(m)}</div>`).join('')}</div><div class="tr">🧩 ${esc(e.it.tip)}</div>`;
+/* Yanlış sayılan paraphrase'i öğrenci kabul ettirebilir: kutu, istatistik, teşhis ve tekrar kuyruğu geri alınır. */
+function paraAccept(){
+  if(!L||!L.checked)return;const e=L.cur;if(e.type!=='paraWrite'||e.accepted||!e.r||e.r.ok)return;e.accepted=true;
+  const D=acD(),id=e.it.id;
+  if(!e.retry){if(e.prevBox)D.items[id]=e.prevBox;else delete D.items[id];acMark(id,true);const st=D.st.paraW;if(st)st.ok++;}
+  const dg=diagObj(),c=dg.c.para;if(c){c.bad=Math.max(0,c.bad-1);c.ew=Math.max(0,c.ew-0.08);}
+  const rr=dg.r[e.rule];if(rr)rr.bad=Math.max(0,rr.bad-1);
+  const k=L.queue.findIndex(x=>x.retry&&x.type==='paraWrite'&&x.it===e.it);if(k>=0)L.queue.splice(k,1);
+  L.bad=Math.max(0,L.bad-1);L.done++;if(!e.retry)L.ok++;L.missed.delete(e.id);save();
+  const f=$('#foot');if(f){f.className='lfoot ok';const h=f.querySelector('h4');if(h)h.textContent='✅ Kabul edildi';const b=$('#paraok');if(b)b.remove();const n=$('#nxt');if(n)n.classList.remove('red');}
+  const bar=$('.bar i');if(bar&&!L.timed)bar.style.transform='scaleX('+(L.done/L.total).toFixed(3)+')';
+}
+EXTRA_ANSWER.paraWrite=(e,ok)=>`${e.noteHTML||''}${!ok&&e.r&&!e.r.same?`<button class="btn ghost" id="paraok" style="margin:8px 0" onclick="paraAccept()">✋ Bence doğru, kabul et</button>`:''}<div class="ac-models"><b>Örnek paraphrase'ler</b>${e.it.models.map(m=>`<div>• ${esc(m)}</div>`).join('')}</div><div class="tr">🧩 ${esc(e.it.tip)}</div>`;
 
 /* ---------- 4) Akademik üslup ve eşdizim ---------- */
 function regPick(i){
@@ -6497,10 +6777,11 @@ function pkTemplate(){
 /* ---------- ekranlara bağla + yedeğe dahil et ---------- */
 {const _pHP=practiceHTML;practiceHTML=function(){
   if(PSUB==='packs')return pkScreen();const h=_pHP();
-  if(PSUB==='lab'){const n=Object.keys(pkAll()).length;return h+`<div class="card"><h3>📦 Kendi içeriğin</h3><p style="margin:0 0 8px">${n?n+' paket yüklü.':'JSON paketiyle kendi içeriğini ekleyebilirsin.'}</p><button class="btn ghost" onclick="PSUB='packs';render()">İçerik paketleri</button></div>`;}
+  /* içerik uygulamayla geliyor: kart yalnız daha önce paket yüklenmişse görünür */
+  if(PSUB==='lab'){const n=Object.keys(pkAll()).length;if(!n)return h;return h+`<div class="card"><h3>📦 Kendi içeriğin</h3><p style="margin:0 0 8px">${n?n+' paket yüklü.':'JSON paketiyle kendi içeriğini ekleyebilirsin.'}</p><button class="btn ghost" onclick="PSUB='packs';render()">İçerik paketleri</button></div>`;}
   return h;
 };}
-{const _meP=meHTML;meHTML=function(){return _meP().replace('<button class="btn ghost" onclick="snapScreen()">',`<button class="btn ghost" onclick="TAB='practice';PSUB='packs';render()">📦 İçerik paketleri (${Object.keys(pkAll()).length})</button><button class="btn ghost" onclick="snapScreen()">`);};}
+{const _meP=meHTML;meHTML=function(){if(!Object.keys(pkAll()).length)return _meP();return _meP().replace('<button class="btn ghost" onclick="snapScreen()">',`<button class="btn ghost" onclick="TAB='practice';PSUB='packs';render()">📦 İçerik paketleri (${Object.keys(pkAll()).length})</button><button class="btn ghost" onclick="snapScreen()">`);};}
 {const _envP=envelope;envelope=function(){const e=_envP();const a=pkAll();if(Object.keys(a).length)e.packs=a;return e;};}
 /* yedek yüklenince: yedekteki paketlerden burada olmayanları yeniden doğrulayıp ekle (mevcutları silmez) */
 {const _ciaP=coreImportApply;coreImportApply=function(){
@@ -6511,6 +6792,857 @@ function pkTemplate(){
     if(r.err||!r.n)continue;all[r.meta.id]={title:r.meta.title,added:pk.added||Date.now(),counts:r.counts,data:r.data};pkApply(r.meta.id,r.data);added++;}
   if(added&&pkStore(all))toast(`📦 Yedekten ${added} içerik paketi de geldi`,2800);
 };}
+
+/* ===================== Laboratuvarı günlük tekrara bağlama =====================
+   Kalıp, hata avı, Build a Sentence, okuma soruları, paraphrase, üslup ve eşdizim öğeleri kendi kutularında
+   (S.lab.box ve İngilizce'de S.lab.en.items) planlanır. Burada zamanı gelenler toplanır:
+   🔁 sayacına (engine dueTotal) ve tekrar oturumuna / yol tekrar derslerine (labDueEx) girer.
+   Her kayıt: store hangi kutu, find(id) öğeyi bulur (yoksa null), ex(öğe,id) alıştırmayı kurar. */
+const LAB_DUE=[];
+{
+  const def=n=>{try{return typeof (0,eval)(n)!=='undefined';}catch(e){return false;}};
+  const byId=list=>id=>list.find(x=>x.id===id)||null;
+  if(def('PHRASES')&&def('ckFor'))LAB_DUE.push({store:'box',find:byId(PHRASES),ex:c=>ckFor(c)});
+  if(def('FIXES')&&def('fxEx'))LAB_DUE.push({store:'box',find:byId(FIXES),ex:f=>fxEx(f)});
+  if(def('BUILDS')&&def('bsBuild'))LAB_DUE.push({store:'box',find:byId(BUILDS),ex:it=>bsBuild(it)});
+  if(def('rdQ')){
+    const P=id=>{const m=/^(.*):(\d+)$/.exec(id);if(!m)return null;const T=(def('PASSAGES')?PASSAGES:[]).concat(def('DAILY')?DAILY:[]).find(x=>x.id===m[1]);return T&&T.qs[+m[2]]?[T,+m[2]]:null;};
+    LAB_DUE.push({store:'en',find:P,ex:([T,i])=>rdQ(T,i)});
+  }
+  if(def('PARA')&&def('paraWrite'))LAB_DUE.push({store:'en',find:byId(PARA),ex:(it,id)=>{const x=((S.lab.en||{}).items||{})[id]||{b:0};return x.b>=2&&Math.random()<0.7?paraWrite(it):paraPick(it);}});
+  const idx=(list,pre)=>id=>{const i=list.findIndex((x,j)=>(x.id||pre+j)===id);return i<0?null:i;};
+  if(def('REG')&&def('regPick'))LAB_DUE.push({store:'en',find:idx(REG,'rg'),ex:i=>regPick(i)});
+  if(def('COLL')&&def('colPick'))LAB_DUE.push({store:'en',find:idx(COLL,'cl'),ex:i=>colPick(i)});
+}
+/* zamanı gelmiş ve tanınan öğeler: [kayıt, öğe, id], önce düşük kutu, sonra en eski */
+function labDueList(){
+  const D=S.lab||{},now=Date.now(),r=[];
+  const stores={box:D.box||{},en:(D.en||{}).items||{}};
+  for(const st in stores)for(const id in stores[st]){const x=stores[st][id];if(!x||!x.n||x.due>now)continue;
+    for(const m of LAB_DUE){if(m.store!==st)continue;const it=m.find(id);if(it!=null){r.push([m,it,id,x]);break;}}}
+  return r.sort((a,b)=>a[3].b-b[3].b||a[3].due-b[3].due);
+}
+function labDueN(){return labDueList().length;}
+function labDueEx(n){
+  const r=[];for(const [m,it,id] of labDueList()){if(r.length>=n)break;try{const e=m.ex(it,id);if(e)r.push(e);}catch(err){}}
+  return r;
+}
+
+/* ===================== TOEFL 2026 görev içerikleri =====================
+   Biçim (2026 TOEFL iBT):
+   - LCR  Listen and Choose a Response: kısa söz duyulur, en uygun yazılı cevap seçilir. o[0] doğru.
+   - CONVOS / ANNOUNCE / TALKS: dinleme metni + sorular. q.t: gist | detail | infer | func. o[0] doğru.
+     CONVOS satırları [konuşmacı, metin]; konuşmacılar farklı sesle okunur.
+   - REPEAT  Listen and Repeat: bir bağlamda 7 cümle, giderek uzar.
+   - INTERVIEW  Take an Interview: bir konuda 4 soru, her cevap ~45 sn.
+   - EMAILS  Write an Email (7 dk): durum + 3 görev. Her görevin k'si: virgülle ayrılmış ipucu kelimeler/öbekler
+     (biri geçerse görev karşılanmış sayılır). reg: formal | neutral.
+   - DISCUSS  Write for an Academic Discussion (10 dk): hocanın sorusu + iki öğrenci gönderisi, en az 100 kelime.
+   Doğru şık her zaman o[0]; ekranda karıştırılır. */
+
+const LCR=[
+ {id:"lc01",s:"Do you know when the library closes tonight?",o:["I think it's open until ten.","Yes, I borrowed three books.","It's on the second floor.","No, I've never been there at night."]},
+ {id:"lc02",s:"Would you mind lending me your notes from Tuesday's lecture?",o:["Not at all. I'll send you a copy tonight.","Yes, the lecture was on Tuesday.","I didn't mind the lecture.","The notes are very expensive."]},
+ {id:"lc03",s:"I can't believe the bus is late again.",o:["Maybe we should start taking the earlier one.","Yes, I believe it's the number twelve.","The bus driver is very friendly.","I'll be late for the bus tomorrow."]},
+ {id:"lc04",s:"Have you decided which elective you're taking next semester?",o:["I'm still choosing between art history and economics.","Next semester starts in September.","I elected a new class president.","Yes, I took it last year."]},
+ {id:"lc05",s:"The professor moved the deadline to Friday.",o:["Great, that gives me two more days to revise.","Friday is my favourite day of the week.","I moved to a new apartment on Friday.","The professor is very tall."]},
+ {id:"lc06",s:"Excuse me, is this seat taken?",o:["No, go ahead and sit down.","Yes, I took the train this morning.","The seat is made of plastic.","I'll take it to the office."]},
+ {id:"lc07",s:"Why don't we study together for the chemistry exam?",o:["That's a good idea. How about Thursday evening?","Because chemistry is a science.","We studied together last year in high school.","The exam was easier than I expected."]},
+ {id:"lc08",s:"How long did it take you to finish the project?",o:["About two weeks, working most evenings.","It was about twenty pages long.","I'll take the project to class.","It finished at five o'clock."]},
+ {id:"lc09",s:"I heard the cafeteria is closed for renovations.",o:["Really? Then let's eat at the café across the street.","Yes, I hear you very clearly.","The renovations were in the newspaper last year.","I closed the window because it was cold."]},
+ {id:"lc10",s:"Could you tell me where the registration office is?",o:["It's in the main building, next to the bookstore.","Registration ends next week.","Yes, I can tell you're new here.","I registered for four courses."]},
+ {id:"lc11",s:"You look exhausted. Did you stay up late?",o:["Yes, I was finishing my lab report until two.","No, I don't look at the clock.","I stayed in a hotel last summer.","The report was very exhausting to read."]},
+ {id:"lc12",s:"Is it all right if I hand in the essay a day late?",o:["Only if you have a medical note.","The essay is about climate change.","Yes, I handed it to the professor.","It's all right, I'm not tired."]},
+ {id:"lc13",s:"What did you think of the guest speaker?",o:["She was inspiring, especially when she talked about her research.","I think she spoke for an hour.","The speaker was on the table.","I'm a guest in this city."]},
+ {id:"lc14",s:"Shall I book a room in the library for our group meeting?",o:["Yes, please. One with a whiteboard would be ideal.","I already read that book.","The meeting was very productive.","The library has a large collection."]},
+ {id:"lc15",s:"I'm thinking of dropping my statistics course.",o:["Have you talked to your advisor about it first?","Statistics show that it's popular.","Be careful not to drop your phone.","I'm thinking of you too."]},
+ {id:"lc16",s:"The printer on this floor isn't working.",o:["There's another one in the computer lab downstairs.","I printed it yesterday.","The floor was cleaned this morning.","It works on weekdays only."]},
+ {id:"lc17",s:"Didn't you say you were going home for the holidays?",o:["I was, but my flight was cancelled.","Yes, the holidays are in December.","I said goodbye to everyone.","My home is very big."]},
+ {id:"lc18",s:"Which room is the seminar in?",o:["It was moved to Room 214.","It's about modern poetry.","The room is very bright.","I'm in the seminar too."]},
+ {id:"lc19",s:"I'm not sure I understood the last part of the assignment.",o:["Neither am I. Let's ask the teaching assistant.","The last part was printed in bold.","I'm sure it's due on Monday.","Yes, I understood it perfectly last time."]},
+ {id:"lc20",s:"Would you like to join our hiking club?",o:["I'd love to, but I'm busy most weekends.","I hiked up the hill yesterday.","The club meets at the stadium.","Yes, I like clubs in general."]},
+ {id:"lc21",s:"How often does the shuttle run to the city centre?",o:["Every twenty minutes during the day.","It runs on electricity.","The city centre is very crowded.","I took it once last month."]},
+ {id:"lc22",s:"I left my umbrella in the lecture hall.",o:["Let's go back before the next class starts.","It isn't raining in the lecture hall.","The lecture was about the weather.","I bought a new umbrella yesterday."]},
+ {id:"lc23",s:"Are you going to the career fair on Wednesday?",o:["Definitely. I want to talk to a few engineering firms.","The fair was very fair to everyone.","Wednesday is in the middle of the week.","Yes, I went there last Wednesday."]},
+ {id:"lc24",s:"Why weren't you in class this morning?",o:["I had a dentist appointment I couldn't move.","Because class starts at nine.","I was in class all morning yesterday.","The class is in the morning."]},
+ {id:"lc25",s:"Do you need any help carrying those boxes?",o:["Thanks, that would be great. They're heavier than they look.","The boxes are from the post office.","Yes, I need some new boxes.","I carried them last week."]},
+ {id:"lc26",s:"The lab results don't match our predictions.",o:["Then we should check whether we measured everything correctly.","The lab is next to the library.","I predicted it would rain today.","Matches are not allowed in the lab."]},
+ {id:"lc27",s:"Can I pay for the textbook by card?",o:["Yes, we accept all major cards.","The textbook has three hundred pages.","I paid attention in class.","The card is in my wallet."]},
+ {id:"lc28",s:"I'm sorry, I think you've got my coffee.",o:["Oh, you're right. Here you are, I'm so sorry.","I'm sorry too, coffee is expensive.","I don't think so, I've got a cold.","Yes, I usually drink tea."]},
+ {id:"lc29",s:"When is the next meeting of the student council?",o:["It hasn't been scheduled yet.","The council has nine members.","I met them in the hallway.","It was a very long meeting."]},
+ {id:"lc30",s:"This article would be perfect for your presentation.",o:["Thanks! Could you send me the link?","My presentation is perfect already.","The article is twelve pages.","I presented it last semester."]},
+ {id:"lc31",s:"Isn't the swimming pool closed on Mondays?",o:["Not anymore. They changed the schedule last month.","Yes, I swim on Tuesdays.","The pool is very deep.","It's close to the gym."]},
+ {id:"lc32",s:"How was your internship over the summer?",o:["Challenging, but I learned a lot about data analysis.","It was over in August.","Summer is my favourite season.","I'll do an internship next summer."]},
+ {id:"lc33",s:"I didn't get an email about the schedule change.",o:["Maybe it went to your spam folder.","The schedule was changed by email.","I got an email yesterday too.","Change is always difficult."]},
+ {id:"lc34",s:"Let's meet in front of the science building at noon.",o:["Sounds good. See you there.","The science building is new.","Noon is twelve o'clock.","I met him in front of the building."]},
+ {id:"lc35",s:"Do you happen to have a charger I could borrow?",o:["Sorry, mine doesn't fit your phone.","I happened to see him yesterday.","My phone is fully charged.","The charge is ten dollars."]},
+ {id:"lc36",s:"The museum is free for students on Sundays.",o:["Then let's go this weekend.","Students are free on Sundays.","I visited a museum as a child.","Sunday is the last day of the week."]},
+ {id:"lc37",s:"Who's in charge of organising the conference?",o:["Dr. Patel is coordinating it this year.","The conference is in March.","It costs fifty dollars to register.","I'm in charge of my own schedule."]},
+ {id:"lc38",s:"I wish I had started my thesis earlier.",o:["It's not too late. Make a plan for the next few weeks.","I started my car earlier.","Your thesis is very long.","I wish you a happy birthday."]},
+ {id:"lc39",s:"Would you rather take the train or drive?",o:["The train. I can read on the way.","I'd rather not.","The train is driving fast.","I drove there last year."]},
+ {id:"lc40",s:"Has anyone seen my calculator?",o:["I think Maria borrowed it during the break.","Yes, I can calculate it.","Calculators are not allowed in the exam.","I've seen that film."]}
+];
+
+const CONVOS=[
+ {id:"cv01",title:"At the library help desk",lines:[
+  ["Student","Hi, I'm trying to find a book for my history paper, but the catalogue says it's checked out."],
+  ["Librarian","Let me see. Yes, that copy is due back next Thursday. Would you like to put a hold on it?"],
+  ["Student","That might be too late. My paper is due on Wednesday."],
+  ["Librarian","In that case, there's an electronic version you can read online. You just need to sign in with your student account."],
+  ["Student","Oh, perfect. Can I download it too?"],
+  ["Librarian","Only one chapter at a time, but you can read the whole book in your browser."],
+  ["Student","That's fine. I mainly need chapters three and four."]],
+  qs:[{t:"gist",q:"What is the student's problem?",o:["A book she needs is not available on the shelf.","She lost a library book.","Her student account is blocked.","She cannot find the library."]},
+   {t:"detail",q:"Why is putting a hold on the book not a good solution?",o:["The book will come back after her paper is due.","Holds cost money.","The library does not allow holds.","Another student has a hold already."]},
+   {t:"infer",q:"What will the student probably do next?",o:["Read the electronic version online.","Wait until next Thursday.","Ask her professor for an extension.","Buy the book in a store."]}]},
+ {id:"cv02",title:"Talking to a professor",lines:[
+  ["Student","Professor Grant, do you have a minute? I wanted to ask about the research proposal."],
+  ["Professor","Of course. What's on your mind?"],
+  ["Student","I chose urban noise pollution as my topic, but I'm finding very few studies on it."],
+  ["Professor","That's surprising. Have you searched under 'environmental noise' or 'soundscape'? Researchers use different terms."],
+  ["Student","No, I only searched for 'noise pollution'."],
+  ["Professor","Try those terms, and look at the reference lists of the articles you've already found. That's often the fastest way."],
+  ["Student","That's really helpful. I'll try that tonight."]],
+  qs:[{t:"gist",q:"Why does the student visit the professor?",o:["She is having trouble finding sources.","She wants to change her topic.","She missed a class.","She wants a better grade."]},
+   {t:"detail",q:"What does the professor suggest?",o:["Using different search terms and checking reference lists.","Choosing a more popular topic.","Interviewing people in the city.","Reading only recent newspapers."]},
+   {t:"func",q:"Why does the professor say 'That's surprising'?",o:["He expected there to be many studies on the topic.","He did not know the student was in his class.","He thinks the topic is unusual.","He is surprised the student came to his office."]}]},
+ {id:"cv03",title:"Housing office",lines:[
+  ["Student","Hello, I'd like to ask about changing rooms. My room is next to the elevator and it's very noisy at night."],
+  ["Officer","I'm sorry to hear that. Room changes are possible, but only during the second week of each month."],
+  ["Student","So I can apply next week?"],
+  ["Officer","Yes. You'll fill in a form online, and we'll try to match you with a room in the same building."],
+  ["Student","Is there an extra fee?"],
+  ["Officer","No, as long as the new room is the same type. A single room would cost more."],
+  ["Student","I'll stay with a shared room, then. Thanks."]],
+  qs:[{t:"gist",q:"What does the student want?",o:["To move to a quieter room.","To get a refund.","To find a roommate.","To report a broken elevator."]},
+   {t:"detail",q:"When can students request a room change?",o:["During the second week of each month.","Only at the start of the semester.","Any day of the week.","At the end of each month."]},
+   {t:"infer",q:"What can be inferred about the student?",o:["She does not want to pay more for her room.","She wants a single room.","She lives in a different building from her friends.","She has changed rooms before."]}]},
+ {id:"cv04",title:"Study group plans",lines:[
+  ["Man","Are we still meeting on Saturday to prepare for the economics exam?"],
+  ["Woman","I hope so, but Jen can't come in the morning. She has a shift at the café."],
+  ["Man","What about the afternoon? Say, two o'clock?"],
+  ["Woman","That works for me. Should we meet at the library again?"],
+  ["Man","The group rooms are always full on weekends. Why don't we use the common room in my dorm?"],
+  ["Woman","Good idea. I'll let Jen know and bring the practice questions."]],
+  qs:[{t:"gist",q:"What are the speakers mainly discussing?",o:["Arranging a study session.","An economics lecture.","Jen's new job.","Problems at the library."]},
+   {t:"detail",q:"Why do they decide not to meet at the library?",o:["Its group rooms are usually full on weekends.","It is closed on Saturdays.","It is too far from the dorm.","It is too noisy."]},
+   {t:"detail",q:"What will the woman bring?",o:["Practice questions.","Snacks from the café.","Her economics textbook.","A key to the common room."]}]},
+ {id:"cv05",title:"At the career centre",lines:[
+  ["Advisor","So, you're applying for summer internships. How is your résumé looking?"],
+  ["Student","I have one, but it's two pages long. Is that too much?"],
+  ["Advisor","For a student, one page is usually best. Employers spend less than a minute on each résumé."],
+  ["Student","But I don't want to leave out my volunteer work."],
+  ["Advisor","You don't have to. Just describe each experience in one or two lines and focus on results. For example, how many people did you help?"],
+  ["Student","I see. I'll shorten it and bring it back on Friday."]],
+  qs:[{t:"gist",q:"What is the conversation mainly about?",o:["Improving the student's résumé.","Choosing a summer job.","Finding volunteer work.","Preparing for an interview."]},
+   {t:"detail",q:"According to the advisor, why should a résumé be short?",o:["Employers look at each one very quickly.","Long résumés are not accepted online.","Students have little experience.","Printing costs are high."]},
+   {t:"infer",q:"What does the advisor imply about the volunteer work?",o:["It should be included but described briefly.","It is not important to employers.","It should be on a second page.","It should replace other experience."]}]},
+ {id:"cv06",title:"Lab equipment",lines:[
+  ["Student","Excuse me, the microscope at station four isn't focusing properly."],
+  ["Assistant","Did you try adjusting the fine focus knob? The coarse one sometimes gets stuck."],
+  ["Student","Yes, both. The image is still blurry."],
+  ["Assistant","Then the lens might be dirty. Don't clean it yourself; the cloths in the drawer can scratch it. Move to station seven for today."],
+  ["Student","OK. Will I lose the samples I've already prepared?"],
+  ["Assistant","No, just carry the slides over carefully. I'll report the microscope after class."]],
+  qs:[{t:"gist",q:"What problem does the student have?",o:["A microscope does not give a clear image.","She broke a slide.","She cannot find station seven.","Her samples are missing."]},
+   {t:"detail",q:"Why does the assistant tell the student not to clean the lens?",o:["The cloths could damage it.","It is against the rules to touch equipment.","It takes too long.","The lens is already clean."]},
+   {t:"infer",q:"What will the assistant probably do after class?",o:["Report the problem with the microscope.","Prepare new samples.","Clean the lens herself.","Move the microscope to station seven."]}]}
+];
+
+const ANNOUNCE=[
+ {id:"an01",title:"Library hours",text:"Attention, please. During the final examination period, which begins next Monday, the main library will be open twenty-four hours a day. The quiet study floors will remain silent at all times, so please take phone calls outside. Group study rooms can be reserved for a maximum of two hours, and reservations must be made online at least one day in advance. The café on the ground floor will close at midnight, but vending machines will be available all night. We wish you good luck with your exams.",
+  qs:[{t:"gist",q:"What is the main purpose of the announcement?",o:["To explain library services during exams.","To announce the opening of a new café.","To introduce new library rules for the whole year.","To advertise group study rooms."]},
+   {t:"detail",q:"How can students reserve a group study room?",o:["Online, at least one day before.","At the front desk on the same day.","By phone after midnight.","Rooms cannot be reserved during exams."]},
+   {t:"detail",q:"What happens at midnight?",o:["The café closes.","The library closes.","Quiet floors open.","Reservations end."]}]},
+ {id:"an02",title:"Field trip",text:"Good morning, everyone. This is a reminder about Friday's geology field trip to Red Rock Canyon. The bus will leave from the north parking lot at seven thirty sharp, and it will not wait for late students. Please wear strong boots, because the trail is rocky and can be slippery. You'll need to bring your own lunch and at least two litres of water. If you have not returned the signed safety form, bring it to the department office by Thursday afternoon, or you will not be allowed on the bus.",
+  qs:[{t:"gist",q:"What is the announcement mainly about?",o:["Preparations for a field trip.","A change to the geology exam.","A new parking regulation.","A canyon closing to visitors."]},
+   {t:"detail",q:"What must students do by Thursday?",o:["Return a signed safety form.","Buy boots from the department.","Pay for lunch.","Register for the bus online."]},
+   {t:"infer",q:"What can be inferred about the trip?",o:["Students who arrive late will miss it.","Lunch will be provided at the canyon.","The trail is easy and flat.","It will start in the afternoon."]}]},
+ {id:"an03",title:"Recycling programme",text:"Hello, residents. Starting next month, every floor of the residence hall will have three separate bins: blue for paper, green for glass and plastic, and grey for general waste. Please rinse bottles and containers before recycling them, since dirty items can ruin a whole load. Large cardboard boxes should be flattened and taken directly to the collection point behind the building. The floor that recycles the most by the end of the semester will win a pizza party. Thank you for helping us reduce waste.",
+  qs:[{t:"gist",q:"What is the purpose of the announcement?",o:["To introduce a new recycling system.","To announce a pizza party tonight.","To complain about dirty floors.","To ask residents to move boxes."]},
+   {t:"detail",q:"Why should containers be rinsed?",o:["Dirty items can spoil a whole load of recycling.","Clean containers are worth money.","The bins are washed only once a month.","It is required by city law."]},
+   {t:"detail",q:"Where should large boxes go?",o:["To the collection point behind the building.","Into the blue bins on each floor.","To the residence office.","Into the grey bins."]}]},
+ {id:"an04",title:"Guest lecture",text:"Attention, students in the School of Engineering. Tomorrow's guest lecture by Dr. Elena Ruiz, who designs low-cost water filters for rural communities, has been moved from the main auditorium to Hall B because of a scheduling conflict. The talk still begins at four p.m. Attendance counts as one of the two required seminar credits for second-year students. Seats are limited, so please arrive at least fifteen minutes early. The lecture will not be recorded.",
+  qs:[{t:"gist",q:"What is the main change announced?",o:["The location of a lecture.","The time of a lecture.","The speaker of a lecture.","The topic of a lecture."]},
+   {t:"detail",q:"Why might second-year students want to attend?",o:["It counts toward a required seminar credit.","They will receive a free water filter.","It is their final exam.","It will be their only chance to meet engineers."]},
+   {t:"infer",q:"Why should students arrive early?",o:["There may not be enough seats.","The lecture will start before four.","They need to register at the door.","The recording will start early."]}]}
+];
+
+const TALKS=[
+ {id:"tk01",title:"Why bees dance",course:"Biology",text:"Today I want to talk about how honeybees share information. When a forager bee finds a good source of flowers, she returns to the hive and performs what we call the waggle dance. She walks in a straight line while shaking her body, then circles back and repeats the movement. Now, the direction of that straight line tells the other bees where the flowers are. If she walks straight up the vertical comb, the flowers are in the direction of the sun. If she walks at an angle, say forty degrees to the right, the flowers are forty degrees to the right of the sun. And the length of the waggle tells them the distance: the longer the waggle, the farther the food. What's remarkable is that the bees adjust for the movement of the sun during the day. A bee that dances an hour later will change the angle, even though the flowers haven't moved. Researchers once tested this by moving hives to unfamiliar places, and the bees still communicated accurately. So this is not just instinctive movement; it's a symbolic system that encodes direction and distance.",
+  qs:[{t:"gist",q:"What is the lecture mainly about?",o:["How honeybees communicate the location of food.","How bees build their hives.","Why bees are attracted to the sun.","How flowers attract bees."]},
+   {t:"detail",q:"What does the length of the waggle indicate?",o:["How far away the food is.","How much food there is.","How many bees should go.","What time of day it is."]},
+   {t:"detail",q:"According to the professor, what happens when a bee dances later in the day?",o:["She changes the angle to account for the sun's movement.","She dances for a shorter time.","She stops dancing until the next morning.","She leads the other bees herself."]},
+   {t:"func",q:"Why does the professor mention moving hives to unfamiliar places?",o:["To show that the bees' communication is accurate and not just habit.","To explain how bees find new homes.","To describe a mistake researchers made.","To show that bees prefer familiar places."]}]},
+ {id:"tk02",title:"The cost of free shipping",course:"Economics",text:"Let's look at something you all experience: free shipping. Of course, shipping is never actually free. Someone pays for the trucks, the fuel and the workers. So why do companies offer it? One reason is psychological. Studies show that consumers dislike paying a small, separate fee much more than they dislike a slightly higher product price. A five-dollar shipping charge feels like a loss, even if the total is the same. Another reason is behaviour change. Many retailers offer free shipping only above a certain amount, for instance fifty dollars. Customers who have forty dollars in their basket often add another item to reach the limit. So the company sells more. But there's a downside. Free shipping encourages people to order more often, and to return items more often, which increases traffic and packaging waste. Some economists argue that a small, visible shipping fee would actually be more efficient for society, because people would combine their orders.",
+  qs:[{t:"gist",q:"What is the main topic of the talk?",o:["Why companies offer free shipping and its effects.","How shipping companies set their prices.","The history of online shopping.","Ways to reduce packaging waste at home."]},
+   {t:"detail",q:"Why do consumers prefer a higher price to a shipping fee?",o:["A separate fee feels like a loss.","Higher prices suggest better quality.","Fees are often hidden until checkout.","Shipping fees are taxed."]},
+   {t:"detail",q:"What do customers often do when they are close to the free shipping limit?",o:["Add another item to their order.","Cancel the order.","Choose a cheaper item.","Pay the fee instead."]},
+   {t:"infer",q:"What would some economists probably support?",o:["Charging a small shipping fee that customers can see.","Making all shipping free.","Banning online returns.","Raising product prices sharply."]}]},
+ {id:"tk03",title:"Glaciers as archives",course:"Earth Science",text:"When we think about glaciers, we usually think about ice and climate. But glaciers are also archives. Each year, snow falls on a glacier and is gradually pressed into ice. Tiny bubbles of air get trapped between the snow crystals. Those bubbles are samples of the atmosphere from the year the snow fell. By drilling deep into ice sheets, in Greenland or Antarctica, scientists extract long cylinders of ice called ice cores. Some of these cores contain air that is more than eight hundred thousand years old. By measuring the carbon dioxide in each layer, researchers can reconstruct how the atmosphere changed over time. Ice cores also contain dust and volcanic ash, which tell us about droughts and eruptions. Of course, the method has limits. In very old, deep ice, layers become thin and difficult to separate, so dates become less precise. Still, ice cores provide one of the clearest records we have of the planet's past climate.",
+  qs:[{t:"gist",q:"What is the main idea of the lecture?",o:["Glaciers preserve information about past climates.","Glaciers are melting quickly.","Drilling into ice is dangerous.","Volcanic eruptions create glaciers."]},
+   {t:"detail",q:"What do the air bubbles in ice contain?",o:["Samples of the atmosphere from the past.","Water from ancient oceans.","Seeds of ancient plants.","Gas from volcanoes only."]},
+   {t:"detail",q:"What limitation of ice cores does the professor mention?",o:["Dating very old layers is less precise.","They can only be found in Greenland.","They melt before they can be studied.","They contain no carbon dioxide."]},
+   {t:"func",q:"Why does the professor call glaciers 'archives'?",o:["They store records of the past, like a library of documents.","They are very old and cold.","Scientists keep ice cores in museums.","They are protected by law."]}]},
+ {id:"tk04",title:"The spacing effect",course:"Psychology",text:"Here's a question: if you have six hours to study for an exam, is it better to study for six hours the night before, or for one hour a day over six days? Most students choose the first option, but research clearly supports the second. This is called the spacing effect. When study sessions are spread out, we remember information much longer. One explanation is that each time we return to material after a break, we have to make an effort to recall it, and that effort strengthens the memory. When we cram, the information feels familiar, so we think we know it, but that feeling is misleading. Interestingly, the best gap between sessions depends on when you need the information. If the exam is next week, a gap of one day works well. If you need to remember something for a year, gaps of several weeks are more effective. Many language learning apps are built on this principle.",
+  qs:[{t:"gist",q:"What is the lecture mainly about?",o:["The benefits of spreading out study sessions.","The dangers of studying at night.","Why exams cause stress.","How to choose a language app."]},
+   {t:"detail",q:"According to the professor, why does spacing improve memory?",o:["Recalling information after a break requires effort that strengthens memory.","Students sleep more when they study less.","Shorter sessions are more enjoyable.","Information is easier to understand in the morning."]},
+   {t:"detail",q:"What does the professor say about cramming?",o:["It creates a misleading feeling of knowing the material.","It is effective for long-term memory.","It is the best choice for exams next week.","It requires more effort than spacing."]},
+   {t:"infer",q:"For information needed in a year, what would the professor recommend?",o:["Reviewing it at intervals of several weeks.","Reviewing it every hour.","Studying it once in detail.","Reviewing it only the night before."]}]},
+ {id:"tk05",title:"Roman concrete",course:"Engineering",text:"Many Roman harbours and buildings have survived for two thousand years, while some modern concrete structures crack within fifty. Why? For a long time, engineers assumed Roman concrete was simply made more carefully. But recent analysis has revealed something more interesting. The Romans mixed lime with volcanic ash. In harbours, seawater reacted with this mixture and slowly formed new minerals inside the concrete. These minerals filled small cracks and actually made the material stronger over time. Researchers have also found small white lumps of lime in Roman concrete. At first these were considered a sign of poor mixing. Now we think they were useful. When a crack forms and water enters, the lime dissolves and then hardens again, sealing the crack. In other words, the concrete could repair itself. Engineers are now experimenting with similar self-healing mixtures, although Roman concrete is weaker at first and sets more slowly, so it isn't suitable for every modern project.",
+  qs:[{t:"gist",q:"What is the talk mainly about?",o:["Why Roman concrete has lasted so long.","How Romans built harbours.","The dangers of modern concrete.","The history of volcanic eruptions."]},
+   {t:"detail",q:"How did seawater affect Roman harbour concrete?",o:["It helped form new minerals that strengthened it.","It slowly dissolved the concrete.","It had no effect on it.","It made it set more quickly."]},
+   {t:"func",q:"Why does the professor mention the white lumps of lime?",o:["To show that something once seen as a flaw was actually useful.","To prove that Romans mixed concrete badly.","To explain why the concrete is white.","To describe a modern testing method."]},
+   {t:"infer",q:"Why isn't Roman-style concrete used for every modern project?",o:["It is initially weaker and sets slowly.","Volcanic ash is illegal to use.","It is too expensive to produce.","It cannot be used near water."]}]},
+ {id:"tk06",title:"Urban birdsong",course:"Ecology",text:"Cities are noisy places, and that creates a problem for songbirds, which use songs to attract mates and defend territory. Several studies have found that birds in cities sing differently from birds of the same species in forests. For example, great tits in European cities sing at a higher pitch. Traffic noise is mostly low-frequency, so a higher song is easier to hear above it. Some city birds also sing earlier in the morning, before rush hour, or even at night. Now, is this a learned behaviour or a genetic change? The evidence suggests it's mostly learned. Young birds copy the songs they hear, and when researchers played recordings to birds in quiet areas, the birds adjusted their songs quite quickly. However, there may be a cost. Females of some species prefer lower songs, which are often associated with larger, healthier males. So city males may be easier to hear but less attractive.",
+  qs:[{t:"gist",q:"What is the lecture mainly about?",o:["How songbirds adapt their songs to city noise.","Why birds leave cities.","How traffic noise is measured.","Why female birds choose larger males."]},
+   {t:"detail",q:"Why do some city birds sing at a higher pitch?",o:["Higher songs are easier to hear over low-frequency traffic noise.","Higher songs travel farther in forests.","They are smaller than forest birds.","They copy car alarms."]},
+   {t:"detail",q:"What evidence suggests the change is mostly learned?",o:["Birds adjusted their songs quickly when they heard recordings.","City birds have different genes.","Old birds sing the same as young birds.","Forest birds never change their songs."]},
+   {t:"infer",q:"What possible cost of singing higher does the professor mention?",o:["Some females may find the males less attractive.","The birds get tired more quickly.","Predators can find them more easily.","They cannot defend their territory."]}]}
+];
+
+const REPEAT=[
+ {id:"rp01",ctx:"You are training to be a guide at a science museum. Listen to your manager and repeat what she says.",s:[
+  "Welcome to the museum.","The tour starts at ten.","Please keep your tickets with you.","The dinosaur hall is on the second floor.","Photos are allowed, but please don't use a flash.","The café near the entrance serves lunch until three o'clock.","If you get separated from the group, meet us at the information desk by the main doors."]},
+ {id:"rp02",ctx:"You are a new assistant in a university library. Listen to the head librarian and repeat.",s:[
+  "Good morning.","Books are due in two weeks.","Students can renew books online.","The quiet zone is on the third floor.","Laptops can be borrowed for up to four hours.","Please remind visitors that food is not allowed near the computers.","Lost student cards should be reported to the security office as soon as possible."]},
+ {id:"rp03",ctx:"You are volunteering at a city marathon. Listen to the coordinator and repeat.",s:[
+  "Thanks for coming.","Water stations open at seven.","Hand cups to runners with your right hand.","Keep the road clear at all times.","Runners who look unwell should be reported immediately.","The medical tent is located next to the finish line on the left.","At the end of the day, please return your vest and badge to the volunteer tent."]},
+ {id:"rp04",ctx:"You are starting work at a hotel reception desk. Listen to your supervisor and repeat.",s:[
+  "Check-in is at two.","Breakfast is served downstairs.","Guests need a card to use the lift.","Late checkout costs twenty dollars.","Always ask guests whether they need help with their bags.","The airport shuttle leaves from the front entrance every half hour.","If a guest has a complaint, listen carefully and write down their room number."]},
+ {id:"rp05",ctx:"You are a teaching assistant on the first day of a chemistry lab. Listen to the professor and repeat.",s:[
+  "Put on your goggles.","Long hair must be tied back.","Never taste any chemicals.","Label every container clearly.","Wash your hands before you leave the laboratory.","If something spills, tell me immediately instead of cleaning it yourself.","All results should be recorded in your notebook during the experiment, not afterwards."]},
+ {id:"rp06",ctx:"You are helping at a campus orientation day. Listen to the organiser and repeat.",s:[
+  "Welcome to campus.","Name tags are on the table.","The campus tour lasts an hour.","Lunch will be served in the main hall.","Student clubs have information stands outside the library.","Please fill in the feedback form before you leave this afternoon.","Anyone who still needs a student card can get one at the office next to the bookstore."]}
+];
+
+const INTERVIEW=[
+ {id:"iv01",topic:"Studying and technology",intro:"Thank you for taking part in our study about how students use technology to learn.",qs:[
+  "To start, what device do you use most often for studying, and why?",
+  "Some people say that taking notes by hand is better than typing them. What do you think?",
+  "Can you describe an online tool or app that has helped you learn something?",
+  "In the future, do you think universities will still need physical classrooms? Why or why not?"]},
+ {id:"iv02",topic:"City life",intro:"We're conducting interviews about life in cities.",qs:[
+  "What do you like most about the place where you live?",
+  "How do you usually travel around your city, and are you happy with it?",
+  "If you could change one thing about your city, what would it be?",
+  "Some people believe cities should ban cars from their centres. Do you agree?"]},
+ {id:"iv03",topic:"Work and careers",intro:"Thanks for joining. Today's questions are about work and careers.",qs:[
+  "What kind of job would you like to have in the future?",
+  "What do you think is more important in a job: a high salary or interesting work?",
+  "Tell me about a skill you learned outside school that could be useful at work.",
+  "Should students be required to do an internship before they graduate? Why?"]},
+ {id:"iv04",topic:"Health and habits",intro:"We're interviewing students about daily habits and health.",qs:[
+  "How do you usually relax after a busy day?",
+  "Do you think young people today get enough sleep? Why or why not?",
+  "Describe a healthy habit you have tried to start. Was it difficult?",
+  "Should schools and universities do more to support students' mental health?"]},
+ {id:"iv05",topic:"Travel and culture",intro:"Our research is about travel and learning about other cultures.",qs:[
+  "Tell me about a place you have visited that you found interesting.",
+  "Do you prefer travelling alone or with other people? Why?",
+  "What can people learn from living in another country for a while?",
+  "Some say tourism harms local communities. What is your opinion?"]},
+ {id:"iv06",topic:"Environment",intro:"Today we are asking people about the environment.",qs:[
+  "What do you personally do to reduce waste?",
+  "Do you think individuals or governments have a bigger responsibility to protect the environment?",
+  "Describe an environmental problem in your area.",
+  "Would you pay more for products that are better for the environment? Explain."]},
+ {id:"iv07",topic:"Learning languages",intro:"We're studying how people learn foreign languages.",qs:[
+  "Why are you learning English?",
+  "What has been the most difficult part of learning English for you?",
+  "Which do you think is more useful: grammar lessons or conversation practice?",
+  "Should children start learning a foreign language at a very young age? Why?"]},
+ {id:"iv08",topic:"Media and news",intro:"This interview is about how people get news and information.",qs:[
+  "Where do you usually get your news?",
+  "How do you decide whether information online is reliable?",
+  "Do you think social media has made people better or worse informed?",
+  "Should schools teach students how to recognise false information? Why?"]}
+];
+
+const EMAILS=[
+ {id:"em01",title:"Missed exam",to:"Professor Lin",reg:"formal",sit:"You missed an important exam in Professor Lin's biology course because you were ill. Write an email to Professor Lin.",
+  tasks:[{t:"Explain why you missed the exam.",k:"ill,sick,fever,flu,unwell,doctor,hospital,illness"},{t:"Ask whether you can take the exam on another day.",k:"retake,make-up,another day,another date,reschedule,different day,take the exam,sit the exam,later date"},{t:"Say what documents you can provide.",k:"note,certificate,document,doctor's,medical,proof,letter,report"}],
+  model:"Dear Professor Lin,\n\nI am writing to explain why I was absent from the biology exam on Monday. On Sunday night I developed a high fever, and my doctor advised me to stay in bed for two days.\n\nI would be very grateful if I could take a make-up exam on another day that is convenient for you. I am available any afternoon next week.\n\nI can provide a medical certificate from the campus health centre, which confirms the dates of my illness. Please let me know if you need any other documents.\n\nThank you for your understanding.\n\nKind regards,\nAlex Kaya"},
+ {id:"em02",title:"Noisy neighbour",to:"the building manager",reg:"formal",sit:"Your neighbour plays loud music late at night, and it is affecting your studies. Write an email to the building manager.",
+  tasks:[{t:"Describe the problem.",k:"music,noise,noisy,loud,night,midnight,neighbour,neighbor"},{t:"Explain how it is affecting you.",k:"sleep,study,studies,concentrate,tired,exam,focus,work"},{t:"Suggest a solution.",k:"suggest,could you,would it be possible,rule,remind,speak to,talk to,quiet hours,ask"}],
+  model:"Dear Mr. Evans,\n\nI live in apartment 4B, and I am writing about a problem with noise from apartment 4C. For the past two weeks, my neighbour has played loud music almost every night until about two in the morning.\n\nAs a result, I have not been able to sleep properly, and it has become very difficult to concentrate on my studies. I have important exams this month, so this is a serious concern for me.\n\nWould it be possible for you to remind all residents about the quiet hours after 11 p.m.? Alternatively, perhaps you could speak to my neighbour directly.\n\nThank you for your help.\n\nBest regards,\nDeniz Arslan"},
+ {id:"em03",title:"Club event",to:"your friend Sam",reg:"neutral",sit:"You are organising a film night for your university's language club and want your friend Sam to help. Write an email to Sam.",
+  tasks:[{t:"Describe the event.",k:"film,movie,night,friday,saturday,club,screen,event,watch"},{t:"Explain what help you need.",k:"help,need,could you,can you,bring,organise,organize,set up,snacks,poster"},{t:"Suggest a time to meet and plan.",k:"meet,coffee,tomorrow,monday,tuesday,wednesday,thursday,o'clock,pm,after class,plan"}],
+  model:"Hi Sam,\n\nI hope your week is going well! I'm organising a film night for the language club next Friday. We'll watch a French comedy in Room 12, with subtitles, and then have a short discussion.\n\nI could really use your help. Could you design a poster and bring some snacks? You're much better at design than I am.\n\nAre you free to meet on Wednesday after class, around four? We could plan everything over coffee in the student café.\n\nThanks a lot!\nBest,\nEmir"},
+ {id:"em04",title:"Wrong textbook order",to:"the online bookstore",reg:"formal",sit:"You ordered a textbook online, but you received the wrong edition. Write an email to the bookstore's customer service.",
+  tasks:[{t:"Explain what you ordered and what you received.",k:"ordered,received,edition,wrong,instead,order number,book"},{t:"Explain why the correct edition is important.",k:"course,class,professor,exercises,page,chapters,required,assignment,different"},{t:"Ask what they can do to solve the problem.",k:"exchange,replace,refund,send,return,could you,would you,possible"}],
+  model:"Dear Customer Service Team,\n\nOn 3 March I ordered the fifth edition of 'Principles of Economics' (order number 48213). However, the book I received yesterday is the third edition.\n\nThe correct edition is important because my professor assigns exercises by page number, and the chapters in the older edition are different. I need the book for an assignment due next week.\n\nCould you please send me the fifth edition as soon as possible? I am happy to return the third edition, but I would appreciate a prepaid return label.\n\nThank you in advance for your help.\n\nYours sincerely,\nSelin Demir"},
+ {id:"em05",title:"Recommendation letter",to:"Dr. Morgan",reg:"formal",sit:"You are applying for a summer research programme and need a recommendation letter from Dr. Morgan, who taught you last year. Write an email to Dr. Morgan.",
+  tasks:[{t:"Remind Dr. Morgan who you are.",k:"course,class,last year,semester,student,taught,remember,project"},{t:"Explain the programme you are applying for.",k:"programme,program,summer,research,apply,applying,position,laboratory"},{t:"Ask for the letter and give the deadline.",k:"letter,recommendation,reference,deadline,by,due,would you,could you,willing"}],
+  model:"Dear Dr. Morgan,\n\nI hope you are well. I was a student in your Introduction to Psychology course last autumn, and I wrote my final project on memory and sleep.\n\nI am applying for a summer research programme at the National Institute of Health Sciences, where students assist in a sleep laboratory for eight weeks. Your course was the main reason I became interested in this area.\n\nWould you be willing to write a recommendation letter for me? The deadline is 15 April, and I can send you my CV and application statement if that would help.\n\nThank you very much for considering my request.\n\nKind regards,\nMert Yılmaz"},
+ {id:"em06",title:"Group project problem",to:"your teammate Jordan",reg:"neutral",sit:"In your group project, one member, Jordan, has not done his part, and the deadline is close. Write an email to Jordan.",
+  tasks:[{t:"Explain the situation politely.",k:"project,deadline,part,section,haven't,not yet,still,waiting"},{t:"Ask about the reason.",k:"everything okay,everything ok,is something,problem,reason,why,busy,happened"},{t:"Suggest a plan to finish on time.",k:"suggest,plan,could,can we,divide,meet,by,tomorrow,help,split"}],
+  model:"Hi Jordan,\n\nI hope you're doing well. I'm writing about our marketing project, which is due on Friday. The rest of us have finished our sections, but we haven't received your part on the survey results yet.\n\nIs everything okay? If you've been busy or something has happened, just let us know. We'd rather know now than at the last minute.\n\nCould you send us a first draft by Wednesday evening? If you need help analysing the data, Leila and I can meet you tomorrow after class.\n\nThanks,\nAylin"},
+ {id:"em07",title:"Gym membership",to:"the campus sports centre",reg:"formal",sit:"You want to cancel your campus gym membership because you are going abroad for a semester. Write an email to the sports centre.",
+  tasks:[{t:"Explain why you want to cancel.",k:"abroad,exchange,semester,leaving,another country,study in,away"},{t:"Ask about a refund.",k:"refund,money back,remaining,months,return,payment,reimburse"},{t:"Ask how to return your membership card.",k:"card,return,membership card,send,post,drop off,office"}],
+  model:"Dear Sports Centre Team,\n\nI am writing to cancel my annual gym membership (member number 2207). I have been accepted for an exchange programme and will study in Spain from September to January.\n\nSince I paid for the full year, I would like to ask whether I can receive a refund for the remaining months. Please let me know if I need to fill in a form.\n\nFinally, could you tell me how to return my membership card? I can drop it off at the reception desk this week if that is convenient.\n\nThank you for your assistance.\n\nBest regards,\nCan Öztürk"},
+ {id:"em08",title:"Thank a host family",to:"the Wilson family",reg:"neutral",sit:"You stayed with the Wilson family for two weeks during a language course abroad. Write an email to thank them.",
+  tasks:[{t:"Thank them for their hospitality.",k:"thank,grateful,appreciate,kind,welcome,hospitality"},{t:"Mention something you especially enjoyed.",k:"enjoyed,loved,favourite,favorite,especially,dinner,trip,remember,memory"},{t:"Invite them to visit you.",k:"visit,come,invite,welcome to,stay with,show you,my city,my country"}],
+  model:"Dear Mr. and Mrs. Wilson,\n\nI arrived home safely yesterday, and I wanted to thank you again for everything. You made me feel like part of the family from the very first day.\n\nI especially enjoyed our Sunday trip to the coast and the long dinners where you helped me with my English. I still use the cooking tips you gave me!\n\nIf you ever come to Turkey, you are very welcome to stay with us in İzmir. I would love to show you the old town and the beaches.\n\nWith warm wishes,\nZeynep"},
+ {id:"em09",title:"Course registration error",to:"the registrar's office",reg:"formal",sit:"The online system shows that you are not registered for a course you need to graduate, although you signed up for it. Write an email to the registrar's office.",
+  tasks:[{t:"Describe the problem.",k:"system,registered,registration,shows,not listed,missing,course,signed up,enrolled"},{t:"Explain why the course is important to you.",k:"graduate,graduation,required,requirement,need,final,degree,credit"},{t:"Ask them to fix the problem and confirm.",k:"fix,correct,check,confirm,could you,would you,resolve,add me"}],
+  model:"Dear Registrar's Office,\n\nI am a fourth-year student (ID 2019-3344). I registered for Statistics 301 on 10 January and received a confirmation email. However, the online system no longer shows the course on my schedule.\n\nThis course is a requirement for my degree, and I need it to graduate in June. If I cannot attend from the first week, I will fall behind.\n\nCould you please check my registration and add me to the course? I would be grateful if you could confirm by email once the problem has been resolved. I have attached the original confirmation.\n\nYours faithfully,\nBurak Şahin"},
+ {id:"em10",title:"Apology to a friend",to:"your friend Maya",reg:"neutral",sit:"You forgot your friend Maya's birthday dinner last weekend. Write an email to Maya.",
+  tasks:[{t:"Apologise.",k:"sorry,apologise,apologize,apology,forgive,feel terrible,feel bad"},{t:"Explain what happened.",k:"forgot,because,exam,busy,mixed up,thought,happened,phone"},{t:"Suggest a way to make it up to her.",k:"make it up,take you,treat,invite,dinner,lunch,celebrate,how about,let me"}],
+  model:"Hi Maya,\n\nI'm so sorry I missed your birthday dinner on Saturday. I feel terrible about it.\n\nTo be honest, I had two exams last week, and I completely mixed up the dates. I thought the dinner was this Saturday, and I only realised my mistake when I saw your photos.\n\nI'd really like to make it up to you. How about I take you to that new Italian place on Friday? It's my treat, and I'll bring your present too.\n\nHappy belated birthday!\nLove,\nEce"}
+];
+
+const DISCUSS=[
+ {id:"ad01",course:"Education",prof:"This week we are discussing homework. Some educators believe that homework should be eliminated in primary schools, while others think it builds responsibility. What is your view? Should primary schools stop giving homework? Explain why.",
+  posts:[["Kelly","I think homework should be eliminated for young children. After six hours at school, they need time to play and spend time with their families. Play also helps them develop social skills."],["Paul","I disagree. Small amounts of homework teach children to manage their time. If they never practise this when they are young, it becomes much harder at secondary school."]],
+  model:"I can see both sides, but I agree with Paul that a small amount of homework is useful, as long as it is short and meaningful. Kelly is right that children need time to play, so homework should never take more than twenty or thirty minutes. However, short tasks such as reading a story with a parent or practising multiplication tables help children build habits that they will need later. In my own experience, the students who struggled most in secondary school were often those who had never learned to work on their own. Therefore, instead of eliminating homework, schools should limit it and make sure it supports what children learn in class."},
+ {id:"ad02",course:"Urban Planning",prof:"Many cities are considering making public transport free for all residents. Supporters say it would reduce traffic and pollution; critics argue it is too expensive. Do you think public transport should be free? Why or why not?",
+  posts:[["Aisha","Free public transport would encourage people to leave their cars at home. Cities like Tallinn have tried it, and more people started using buses."],["Marco","It sounds nice, but someone has to pay. If tickets are free, cities may have less money to improve the service, and buses could become overcrowded and unreliable."]],
+  model:"In my opinion, public transport should be free, or at least much cheaper, but only if cities plan the funding carefully. Aisha makes a good point that free travel encourages people to leave their cars at home, which reduces both traffic and pollution. Marco's concern about money is reasonable, but the costs of congestion, accidents and poor air quality are also paid by the public, just in less visible ways. A city could fund free transport through a small congestion charge for cars entering the centre. This would also make driving less attractive. For example, in my city, buses are crowded mainly because they are stuck in traffic, so fewer cars would actually make the service more reliable."},
+ {id:"ad03",course:"Business",prof:"More companies now allow employees to work from home several days a week. Is remote work better for employees and companies than working in an office? Share your opinion with reasons.",
+  posts:[["Daniel","Remote work saves time and money because people don't need to commute. Many employees are also more productive at home because there are fewer interruptions."],["Sofia","I think offices are still important. New employees learn a lot by watching experienced colleagues, and that is much harder online."]],
+  model:"I believe a hybrid model is better than working fully at home or fully in an office. Daniel is correct that remote work saves commuting time, which can easily be an hour a day in a large city, and this time can be used for work or rest. However, Sofia raises an important point about learning. When I did an internship last summer, I learned more from short conversations with my manager than from any training document. Those informal moments are difficult to recreate on video calls. For this reason, companies should allow two or three days of remote work but ask teams to meet in the office on the same days, so that both productivity and learning benefit."},
+ {id:"ad04",course:"Environmental Science",prof:"To reduce plastic waste, some governments have banned single-use plastic bags. Others prefer to charge a small fee for each bag. Which approach do you think is more effective, and why?",
+  posts:[["Liam","A complete ban is better. Fees are often so small that people just pay them and continue using plastic bags."],["Hana","I prefer fees. A ban can lead people to use paper bags instead, which also have an environmental cost. A fee changes behaviour while giving people a choice."]],
+  model:"Although Liam's argument is convincing, I think Hana's approach is more effective in the long term. A small fee changes people's habits without forcing them to switch to alternatives that may be just as harmful. For instance, paper bags require much more energy and water to produce than plastic ones, so a ban could simply move the problem elsewhere. Liam is right that a very small fee may not work, so the fee should be high enough to be noticed, perhaps fifty cents. Evidence from countries such as Ireland shows that a meaningful fee can reduce bag use by more than ninety percent. In addition, the money collected can be invested in recycling programmes."},
+ {id:"ad05",course:"Sociology",prof:"Social media allows people to stay in contact with friends and family around the world. However, some researchers believe it makes people feel more lonely. In your opinion, does social media make people more or less connected? Explain.",
+  posts:[["Chris","Social media definitely connects people. I talk to my cousins in Canada every week, which would have been impossible twenty years ago."],["Nadia","But many of those connections are shallow. People scroll through photos instead of having real conversations, and they compare themselves with others, which can make them feel worse."]],
+  model:"I think social media makes people more connected in some ways but less connected in others, and the result depends on how it is used. Chris gives a good example of how it helps families who live far apart stay in touch. On the other hand, I agree with Nadia that passively scrolling through other people's photos rarely creates a real connection. In fact, studies suggest that active use, such as messaging friends, improves well-being, while passive use is linked to loneliness. Personally, I noticed that I felt better when I deleted apps that I used only for scrolling but kept the messaging apps. Therefore, the problem is not social media itself but the way people use it."},
+ {id:"ad06",course:"Public Health",prof:"Some countries have introduced taxes on sugary drinks to fight obesity. Do you think such taxes are a good idea? Why or why not?",
+  posts:[["Emma","Yes. Sugary drinks have no nutritional value, and a tax makes healthier choices cheaper in comparison. The money can also fund health programmes."],["Omar","I'm not convinced. These taxes affect poorer families the most, and people can simply buy sugar in other forms, like sweets."]],
+  model:"Overall, I support taxes on sugary drinks, although Omar's concern deserves attention. As Emma says, these drinks add a lot of sugar to people's diets without providing any nutrition, so making them more expensive is a sensible way to change behaviour. When Mexico introduced such a tax, purchases fell by about ten percent, especially among lower-income households, who were the ones most at risk of diet-related diseases. Omar is right that the tax costs poorer families more, but this problem can be reduced if the revenue is used for free water fountains in schools or cheaper fresh vegetables. In that case, the tax would benefit the very families it affects most."},
+ {id:"ad07",course:"Technology and Society",prof:"Artificial intelligence tools can now write essays and solve problems. Should universities allow students to use AI tools in their assignments? Explain your position.",
+  posts:[["Jacob","Universities should allow AI, because students will use these tools in their future jobs. It is better to teach them how to use AI responsibly."],["Mei","If students use AI to write essays, they won't develop their own thinking and writing skills. I think it should be banned for most assignments."]],
+  model:"In my view, universities should allow AI tools, but with clear rules about when and how they can be used. Jacob makes a strong point that these tools will be part of most professional jobs, so ignoring them would leave graduates unprepared. At the same time, Mei is right that writing an essay is a way of learning to think, and if AI does the thinking, students lose that benefit. One solution is to design different types of tasks. For example, some assignments could be written in class without technology, while others could require students to use AI and then critically evaluate and correct its output. This approach would develop both independent thinking and responsible use of technology."},
+ {id:"ad08",course:"Psychology",prof:"Some people believe that success depends mainly on talent, while others think hard work is more important. Which do you think matters more for success, and why?",
+  posts:[["Ryan","Talent matters more. Many people work hard, but only a few become top athletes or musicians, because they have a natural ability others don't have."],["Lucia","Hard work is more important. Talent without practice is wasted, and research shows that deliberate practice is what separates experts from beginners."]],
+  model:"I agree more with Lucia that hard work is the more important factor for most people. Ryan is correct that at the very highest level, for example in Olympic sports, natural physical characteristics play a role. However, for the vast majority of careers, such as medicine, engineering or teaching, success depends on years of consistent effort rather than special gifts. Moreover, what people call talent is often the result of early practice that nobody noticed. A friend of mine was considered naturally good at mathematics, but later I learned that she had spent hours solving puzzles with her father as a child. For these reasons, I believe effort is the better predictor of success."},
+ {id:"ad09",course:"Economics",prof:"Many cities are experiencing rising housing costs. One proposal is to limit how much landlords can increase rent each year. Do you think rent control is a good solution? Why or why not?",
+  posts:[["Tom","Rent control protects tenants from sudden increases and allows families to stay in their neighbourhoods. Without it, many people are forced to move far away."],["Grace","Most economists say rent control reduces the supply of housing. If landlords can't make enough money, they stop building or maintaining apartments."]],
+  model:"I think rent control can help in the short term, but it is not a complete solution. Tom is right that sudden increases can force long-term residents, including elderly people and families, out of their neighbourhoods, and a limit on yearly increases offers them stability. However, Grace's point about supply is important. If investors expect lower profits, fewer new apartments will be built, and the shortage that caused high rents in the first place will become worse. Therefore, cities should combine moderate rent limits with policies that increase supply, such as allowing taller buildings near public transport. For example, Vienna has kept rents affordable mainly by building large amounts of public housing."},
+ {id:"ad10",course:"History",prof:"Museums around the world hold objects that were taken from other countries during periods of colonisation or war. Should museums return these objects to their countries of origin? Explain your opinion.",
+  posts:[["Hassan","Yes, these objects are part of the cultural identity of the countries they came from. Keeping them is like continuing an old injustice."],["Julia","Some of these objects are better protected in large museums, where millions of people can see them. Returning them could put them at risk."]],
+  model:"I believe that museums should, in most cases, return objects that were taken without consent. As Hassan explains, these items often have deep cultural or religious meaning, and their absence is a reminder of past injustice for the people they belong to. Julia's concern about protection is understandable, but it assumes that only large Western museums can care for valuable objects, which is no longer true. For example, Nigeria and Egypt have built modern museums with excellent conservation facilities. In addition, returning objects does not have to end international access, since museums can arrange long-term loans and joint exhibitions. In this way, both justice and public access can be achieved."}
+];
+
+/* ===================== MODÜL 4 (en): TOEFL 2026 görevleri =====================
+   1) Değerlendirme motoru (yazma ve konuşma):
+      - LanguageTool genel servisi (ücretsiz, anahtarsız): gerçek dilbilgisi/yazım hataları ve düzeltmeleri.
+        İnternet yoksa atlanır, puan geri kalan ölçütlerle verilir.
+      - TOEFL ölçütleri: görev maddeleri, gelişim (uzunluk, gerekçe, örnek), düzen (bağlaçlar, biçim),
+        doğruluk (hata yoğunluğu), çeşitlilik (kelime çeşitliliği, akademik kelime, yan cümle), üslup.
+      - 1–6 bant tahmini (2026 TOEFL ölçeği) + CEFR karşılığı. Hatalar teşhis sistemine işlenir.
+   2) Görevler: Listen and Choose a Response, konuşma/duyuru/akademik ders dinleme, Listen and Repeat,
+      Take an Interview, Write an Email, Write for an Academic Discussion.
+   3) Süreli deneme sınavı (hızlı ~25 dk / tam ~60 dk): bölüm bantları + genel bant.
+   İçerik: data/toefl.js. Ekran: Pratik → TOEFL 2026 (PSUB='toefl'). */
+
+Object.assign(CAT_INFO,{punct:['Noktalama','Yazdıklarında virgül, nokta ve büyük harf hataları.']});
+
+/* ---------- 1) LanguageTool ---------- */
+const LT_URL='https://api.languagetool.org/v2/check';
+const LT_SKIP=/^(EN_QUOTES|DASH_RULE|WHITESPACE_RULE|CONSECUTIVE_SPACES|EN_UNPAIRED_BRACKETS|PUNCTUATION_PARAGRAPH_END|COMMA_PARENTHESIS_WHITESPACE|ENGLISH_WORD_REPEAT_BEGINNING_RULE|EN_SPECIFIC_CASE|PROFANITY|ARROWS|MULTIPLICATION_SIGN|EN_UNPAIRED_QUOTES)$/;
+function ltCat(x){
+  const c=x.rule.category.id,id=x.rule.id,t=x.rule.issueType;
+  if(c==='TYPOS'||t==='misspelling')return 'spell';
+  if(c==='CASING')return 'punct';
+  if(c==='STYLE'||c==='REDUNDANCY'||c==='PLAIN_ENGLISH'||c==='TYPOGRAPHY'||t==='style'||t==='locale-violation')return 'style';
+  if(c==='PUNCTUATION'||t==='typographical')return 'punct';
+  if(c==='COLLOCATIONS')return 'colloc';
+  if(c==='CONFUSED_WORDS'||c==='SEMANTICS'||c==='NONSTANDARD_PHRASES')return 'vocab';
+  if(/PREP|_IN_|_ON_|_AT_|_TO_|_FOR_/.test(id))return 'prep';
+  if(/A_AN|ARTICLE|^DT_|_DT_|DETERMINER|THE_/.test(id))return 'art';
+  if(/AGREEMENT|VERB|TENSE|BASE_FORM|_PART|MODAL|SVA|_VB|PAST|PERFECT|GERUND|INFINITIVE|HAVE_|_VBZ|_VBP/.test(id))return 'verb';
+  return 'gram';
+}
+const LT_W={spell:1,verb:1,art:1,prep:1,gram:1,colloc:0.8,vocab:0.8,punct:0.4,style:0};
+async function ltCheck(text,names){
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return{ok:false,why:'offline'};
+  const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),9000);
+  try{
+    const r=await fetch(LT_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({text,language:'en-US'}),signal:ac.signal});
+    if(!r.ok)return{ok:false,why:'http '+r.status};
+    const j=await r.json();const nm=new Set((names||[]).map(n=>n.toLowerCase()));
+    const m=j.matches.filter(x=>!LT_SKIP.test(x.rule.id)).map(x=>({off:x.offset,len:x.length,bad:text.substr(x.offset,x.length),msg:x.shortMessage||x.message,long:x.message,
+      rep:(x.replacements||[]).slice(0,3).map(r=>r.value),rid:x.rule.id,cat:ltCat(x)})).filter(x=>!(x.cat==='spell'&&nm.has(x.bad.toLowerCase())));
+    return{ok:true,m};
+  }catch(e){return{ok:false,why:e.name==='AbortError'?'timeout':'network'};}finally{clearTimeout(tm);}
+}
+
+/* ---------- 1b) Öğrenci hatası kuralları (internetsiz) ----------
+   LanguageTool'un kaçırdığı, Türkçe konuşanlarda sık görülen hatalar: geçmiş zaman zarfı + yalın fiil,
+   3. tekil -s, edat ve kalıp hataları, sayılamayan isimler. Çıktı LanguageTool eşleşmesiyle aynı biçimde. */
+const TR_PAST={go:'went',buy:'bought',see:'saw',have:'had',take:'took',come:'came',make:'made',get:'got',say:'said',tell:'told',write:'wrote',eat:'ate',meet:'met',give:'gave',find:'found',think:'thought',know:'knew',leave:'left',feel:'felt',bring:'brought',begin:'began',run:'ran',speak:'spoke',spend:'spent',lose:'lost',pay:'paid',send:'sent',teach:'taught',understand:'understood',forget:'forgot',sleep:'slept',drive:'drove',win:'won',choose:'chose',fly:'flew',sit:'sat',stand:'stood',hear:'heard',keep:'kept',do:'did',miss:'missed',study:'studied',work:'worked',visit:'visited',call:'called',start:'started',finish:'finished',decide:'decided',want:'wanted',need:'needed',try:'tried',live:'lived',play:'played',watch:'watched',walk:'walked',travel:'travelled',stay:'stayed',ask:'asked',help:'helped',move:'moved',use:'used',like:'liked',love:'loved',learn:'learned',open:'opened',arrive:'arrived',enjoy:'enjoyed',stop:'stopped',change:'changed',talk:'talked',look:'looked',wait:'waited',become:'became',fall:'fell',grow:'grew',build:'built',lend:'lent',borrow:'borrowed',fail:'failed',pass:'passed',receive:'received',return:'returned'};
+const tr3s=v=>v==='have'?'has':v==='be'?'is':/(s|sh|ch|x|z|o)$/.test(v)?v+'es':/[^aeiou]y$/.test(v)?v.slice(0,-1)+'ies':v+'s';
+const TR_VB=Object.keys(TR_PAST).join('|');
+/* belirteçli isimden sonra (my doctor say): isim olarak da kullanılan fiiller (work, use, travel…) yanlış alarm verir, yalnız bunlar */
+const TR_VB3='go|say|think|know|make|get|take|come|see|buy|live|give|find|tell|feel|bring|believe|agree|prefer|seem|mean|become|understand|enjoy|decide|eat|teach|speak|send|spend|forget|sleep|hear|keep|ask|leave|lose|meet|write|sit|stay|arrive|receive|learn|grow|borrow|lend|choose|begin|want';
+const TR_BASE=Object.fromEntries(Object.entries(TR_PAST).map(([b,p])=>[p,b]));
+const TR_AUX=/^(do|does|did|can|could|will|would|should|must|may|might|to|let|shall|not|never|always|often|also|just|usually|sometimes|i|you|we|they)$/i;
+const TR_PL=new Set(['people','children','men','women','police','staff','family','team','government','data','media','algae','bacteria','criteria','phenomena','fungi','mice','feet','teeth','geese','sheep','fish','deer','species','series','cattle','crew','public','majority','audience','committee','youth','elderly','rich','poor','young']);
+const TR_RULES=[
+  [/\bin (monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi,m=>'on '+m[1],'prep','Günlerle "on" kullanılır: on Monday.'],
+  [/\bin (another|the next|the same|that|the following|a different) day\b/gi,m=>'on '+m[1]+' day','prep','Belirli bir günle "on" kullanılır: on another day.'],
+  [/\bat the (morning|afternoon|evening)\b/gi,m=>'in the '+m[1],'prep','Günün bölümleriyle "in" kullanılır: in the morning (ama at night).'],
+  [/\bdiscuss(es|ed|ing)? about\b/gi,m=>'discuss'+(m[1]||''),'prep','"discuss" edat almaz: discuss the problem.'],
+  [/\bexplain(s|ed|ing)? (me|him|her|us|them)\b/gi,m=>'explain'+(m[1]||'')+' to '+m[2],'prep','explain something to someone: explain to me.'],
+  [/\b(say|says|said) (me|him|her|us|them)\b/gi,m=>({say:'tell',says:'tells',said:'told'})[m[1].toLowerCase()]+' '+m[2],'vocab','Kişiye söylemek "tell" ile: tell me (say to me).'],
+  [/\bmarried with\b/gi,()=>'married to','prep','married to someone.'],
+  [/\bdepend(s|ed|ing)? (of|from)\b/gi,m=>'depend'+(m[1]||'')+' on','prep','depend on.'],
+  [/\binterested (about|on|for|with)\b/gi,()=>'interested in','prep','interested in.'],
+  [/\barriv(e|es|ed|ing) to\b/gi,m=>'arriv'+m[1]+' at','prep','arrive at (bir yere) / arrive in (şehir, ülke); "to" değil.'],
+  [/\blisten(s|ed|ing)? (music|the radio|him|her|me|it|them|my|his|their|podcasts?)\b/gi,m=>'listen'+(m[1]||'')+' to '+m[2],'prep','listen to something.'],
+  [/\bsince (\d+|two|three|four|five|six|seven|eight|nine|ten|many|several|a few) (years|months|weeks|days|hours)\b/gi,m=>'for '+m[1]+' '+m[2],'prep','Süre "for" ile: for three years; "since" başlangıç noktasıyla: since 2020.'],
+  [/\b(i|we|they|you) (am|are) agree\b/gi,m=>m[1]+' agree','verb','"agree" bir fiildir: I agree (I am agree değil).'],
+  [/\bmak(e|es|ing)( a| my| the| our)? homework\b/gi,m=>'do'+(m[1]==='es'?'es':m[1]==='ing'?'ing':'')+(m[2]||'')+' homework','colloc','do homework.'],
+  [/\bmak(e|es|ing)( a| some| more)? research\b/gi,m=>'do'+(m[1]==='es'?'es':m[1]==='ing'?'ing':'')+(m[2]||'')+' research','colloc','do research.'],
+  [/\bpeople (is|was|has)\b/gi,m=>'people '+({is:'are',was:'were',has:'have'})[m[1].toLowerCase()],'verb','"people" çoğuldur: people are.'],
+  [/\b(informations|advices|knowledges|equipments|furnitures|homeworks|evidences|feedbacks)\b/gi,m=>m[1].slice(0,-1),'gram','Sayılamayan isim, çoğul eki almaz.'],
+  [/\b(an?) (information|advice|homework|research|news|equipment|furniture|feedback)\b/gi,m=>m[2],'art','Sayılamayan isimle "a/an" kullanılmaz: some information / a piece of advice.'],
+  [/\baccording to me\b/gi,()=>'in my opinion','vocab','"according to" başkası için: In my opinion, ...'],
+  [/\bmore (better|worse|easier|harder|bigger|smaller|faster|cheaper)\b/gi,m=>m[1],'gram','Karşılaştırma iki kez yapılmaz: better (more better değil).'],
+  [/\blos(e|es|t|ing) (the|my) (bus|train|plane|flight|class|lesson)\b/gi,m=>({e:'miss',es:'misses',t:'missed',ing:'missing'})[m[1].toLowerCase()]+' '+m[2]+' '+m[3],'vocab','Otobüsü/dersi kaçırmak: miss the bus.'],
+  [/\bborrow (me|him|her|us|them)\b/gi,m=>'lend '+m[1],'vocab','Birine ödünç vermek "lend": lend me.'],
+  [/\bi have (\d+|eighteen|nineteen|twenty[\w-]*|thirty[\w-]*) years\b/gi,m=>'I am '+m[1]+' years old','vocab','Yaş "be" ile: I am 20 years old.'],
+  [/\bevery days\b/gi,()=>'every day','gram','every + tekil: every day.'],
+  [/\bthe most of\b/gi,()=>'most of','gram','most of (the most of değil).'],
+  [/\b(can|could|should|must|will|would|may|might) to (\w+)/gi,m=>m[1]+' '+m[2],'verb','Modal fiilden sonra "to" gelmez: can go.'],
+  [/\bi very (like|love|enjoy|want)\b/gi,m=>'I really '+m[1],'vocab','"very" fiili nitelemez: I really like.'],
+  [/\b(did|didn't|did not|does|doesn't|does not) (went|came|saw|bought|took|made|got|said|told|wrote|ate|met|gave|found|knew|left|had|\w+[^e]ed)\b/gi,m=>m[1]+' '+(TR_BASE[m[2].toLowerCase()]||m[2].replace(/ied$/,'y').replace(/([^aeiou])\1ed$/,'$1').replace(/ed$/,'')),'verb','did/does ve olumsuzdan sonra fiil yalın hâlde olur: didn\'t go.'],
+  [/\bfor to (\w+)/gi,m=>'to '+m[1],'gram','Amaç için "to" yeterli: to learn (for to değil).']
+];
+function learnerCheck(text){
+  const out=[],add=(off,len,rep,cat,msg,rid)=>out.push({off,len,bad:text.substr(off,len),msg,long:msg,rep:rep?[rep]:[],cat,rid});
+  TR_RULES.forEach(([re,fn,cat,msg],k)=>{re.lastIndex=0;let m;while((m=re.exec(text))){add(m.index,m[0].length,fn?fn(m):'',cat,msg,'TR_'+k);}});
+  /* 3. tekil özne + yalın fiil: he say, my doctor say */
+  const r3=new RegExp('\\b(?:(he|she|it)\\s+('+TR_VB+')|(my|his|our|their|your|the) ([a-z]+)\\s+('+TR_VB3+'))\\b','gi');let m;
+  while((m=r3.exec(text))){m=[m[0],m[1],m[3],m[4],m[2]||m[5]];m.index=r3.lastIndex-m[0].length;const noun=(m[3]||'').toLowerCase();if(m[3]&&(/s$/.test(noun)||TR_PL.has(noun)||TR_PAST[noun]||/^(own|first|last|best|only|same|other|next|whole|most|more|new|old|main|way|time|day|reason|one|two|three|would|will|could|should|can|may|might|must|did|does|do|not|also|people|police)$/.test(noun)))continue;
+    const before=text.slice(0,m.index).match(/(\w+)\s*$/);if(before&&TR_AUX.test(before[1])&&!m[1])continue;if(m[1]&&before&&TR_AUX.test(before[1]))continue;
+    const v=m[4],off=m.index+m[0].length-v.length;add(off,v.length,tr3s(v.toLowerCase()),'verb','3. tekil öznede (he/she/it, my doctor…) şimdiki zamanda fiil -s alır.','TR_3S');}
+  /* geçmiş zaman zarfı olan cümlede yalın fiil: Yesterday I go → went */
+  const sentRe=/[^.!?\n]+/g;let sm;
+  while((sm=sentRe.exec(text))){const st=sm[0];if(!/\b(yesterday|last (night|week|month|year|summer|winter|spring|autumn|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|time)|\d+ (days|weeks|months|years) ago|ago|in (19|20)\d\d|when i was (a child|young|little|\d+))\b/i.test(st))continue;
+    const rp=new RegExp('\\b(i|you|we|they|he|she|my \\w+|our \\w+)\\s+('+TR_VB+')\\b','gi');let v;
+    while((v=rp.exec(st))){const vb=v[2].toLowerCase();if(TR_PAST[vb]===vb)continue;const off=sm.index+v.index+v[0].length-v[2].length;add(off,v[2].length,TR_PAST[vb],'verb','Cümlede geçmiş zaman zarfı var (yesterday, last…, ago): fiil geçmiş zamanda olmalı.','TR_PAST');}}
+  return out;
+}
+/* LanguageTool + kurallar: çakışanlarda LanguageTool'unki kalır */
+function mergeChecks(lt,local){
+  const base=lt&&lt.ok?lt.m.slice():[];const ov=(a,b)=>a.off<b.off+b.len&&b.off<a.off+a.len;
+  local.forEach(x=>{if(!base.some(y=>ov(x,y)))base.push(x);});
+  return{ok:true,online:!!(lt&&lt.ok),m:base.sort((a,b)=>a.off-b.off)};
+}
+
+/* ---------- 2) Metin ölçümleri ---------- */
+const WR_LINK=['however','therefore','moreover','furthermore','in addition','additionally','for example','for instance','such as','as a result','consequently','on the other hand','in contrast','although','even though','whereas','because','since','so that','first','firstly','second','secondly','finally','in conclusion','overall','to sum up','in my opinion','in my view','for this reason','this means','in fact','instead','similarly','likewise','otherwise','nevertheless','despite','unless','as long as','at the same time','to be honest','alternatively','in other words','as well as','not only'];
+const WR_INFORMAL=['gonna','wanna','gotta','kinda','sorta','hey','yeah','yep','nope','stuff','guys','awesome','lol','btw','u','ur','thx','pls','cuz','dunno','ain\'t','omg','bro'];
+const AWL=('analys approach assess assum authorit benefi concept consist constitut context contract creat data defin deriv distribut economi environment establish estimat evident factor financ formul function identif income indicat individual interpret involv issue legal legislat major method occur percent period polic principle proceed process requir research respons role sector signific similar source specific structur theor variab vary achiev acquir administrat affect appropriat aspect assist categor commission communit complex comput conclu conduct consequen construct consum credit cultur design distinct element evaluat feature focus impact institut invest journal maintain normal obtain participat perceiv positiv potential previous primar purchas range region regulat relevan resid resourc restrict secur select strateg survey tradition transfer alternativ circumstanc comment compensat component consent considerab constant constrain contribut convention coordinat core corporat correspond criteri demonstrat document dominan emphas ensur exclu framework fund illustrat immigra impli initial instanc interact justif link locat maximi minori negativ outcome partner philosoph physical proportion publish react regist rely remov scheme sequen shift sufficien task technic technolog valid volum access adequa annual apparent approximat attitud attribut civil commit communicat concentrat conflict contrast debat dimension domestic emerg error ethic goal grant hence hypothes implement implicat impos integrat internal investigat mechanism obvious occupation option output overall parallel paramet phase predict prior professional project promot resolv retain series statistic status stress subsequent summar undertak academ adjust alter aware capacit challeng consult declin draft enabl energ enforc entit equivalen evolv expan expos external facilitat fundamental generat liberal logic margin medic mental modif monitor network notion objectiv orient perspectiv precis psycholog pursu ratio reject revenu stabl substitut sustain symbol target transit trend version welfar whereas significan assess consequen efficien collaborat').split(' ');
+const wrWords=t=>(String(t).toLowerCase().replace(/[’']/g,"'").match(/[a-z][a-z'-]*/g)||[]);
+function wrStats(text){
+  const w=wrWords(text),low=' '+w.join(' ')+' ';
+  const sents=String(text).split(/(?<=[.!?])\s+|\n+/).map(s=>s.trim()).filter(s=>wrWords(s).length>=2);
+  const lens=sents.map(s=>wrWords(s).length);const avg=lens.length?lens.reduce((a,b)=>a+b,0)/lens.length:0;
+  const sd=lens.length?Math.sqrt(lens.reduce((a,b)=>a+(b-avg)**2,0)/lens.length):0;
+  const links=[...new Set(WR_LINK.filter(l=>low.includes(' '+l+' ')))];
+  const sub=(low.match(/ (because|although|though|while|whereas|since|unless|if|when|which|who|whose|that|so that|even though|after|before|until) /g)||[]).length;
+  const first=w.slice(0,100);const ttr=first.length?new Set(first).size/first.length:0;
+  const awl=[...new Set(w.filter(x=>x.length>=5&&AWL.some(a=>x.startsWith(a))))];
+  const contr=(String(text).match(/\b\w+'(t|re|ve|ll|m|d)\b/gi)||[]).length;
+  const inf=WR_INFORMAL.filter(x=>w.includes(x));
+  const paras=String(text).split(/\n\s*\n|\n/).filter(p=>wrWords(p).length>=3).length;
+  return{n:w.length,words:w,low,sents:sents.length,avg,sd,links,sub,ttr,awl,contr,inf,paras};
+}
+/* görev maddesi ipuçları: "a,b,c" → biri geçiyorsa tamam (öbek ya da kelime başı) */
+function wrHas(st,keys){return String(keys).split(',').map(k=>k.trim().toLowerCase()).filter(Boolean).some(k=>/[\s'-]/.test(k)?st.low.includes(' '+k.replace(/-/g,' ')+' ')||st.low.includes(' '+k+' '):st.words.some(x=>x.startsWith(k)));}
+function wrCopyRun(a,b){const A=wrWords(a),B=wrWords(b);let run=0;for(let i=0;i<A.length;i++)for(let j=0;j<B.length;j++){let k=0;while(A[i+k]&&A[i+k]===B[j+k])k++;if(k>run)run=k;}return run;}
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const bandCefr=b=>b>=6?'C2':b>=5?'C1':b>=4?'B2':b>=3?'B1':b>=2?'A2':'A1';
+const roundBand=x=>Math.max(1,Math.min(6,Math.round(x*2)/2));
+const WR_PART_TR={task:'Görev',dev:'Gelişim',org:'Düzen',acc:'Doğruluk',range:'Çeşitlilik',reg:'Üslup'};
+
+/* kind: email | disc | speak. task: EMAILS/DISCUSS öğesi ya da {q} (konuşma). lt: ltCheck sonucu */
+function wrScore(kind,task,text,lt){
+  const st=wrStats(text),checks=[],P={};const ck=(ok,t)=>checks.push({ok:!!ok,t});
+  const errs=lt&&lt.ok?lt.m.filter(x=>kind!=='speak'||!['punct','spell','style'].includes(x.cat)):[];
+  const wErr=errs.reduce((a,x)=>a+(LT_W[x.cat]||0),0);
+  const reason=/\b(because|since|so|therefore|thus|as a result|this is why|that is why|which is why|for this reason|for these reasons|due to|so that|this means|which means|consequently|the reason|in order to|if|otherwise)\b/.test(st.low);
+  const example=/\b(for example|for instance|such as|in my experience|when i|a friend of mine|personally|in my city|in my country|last year|once|evidence|studies|research|in fact)\b/.test(st.low)||/\b(When|In|At) [A-Z][a-z]+/.test(text)||/\d|percent/.test(text);
+  if(kind==='email'){
+    const greet=/^\s*(dear|hi|hello|good (morning|afternoon|evening))\b/i.test(text);
+    const close=/(regards|sincerely|faithfully|best wishes|best,|thanks|thank you|yours|love,|cheers|all the best|warm wishes|take care)/i.test(String(text).slice(-160));
+    const cov=task.tasks.map(t=>wrHas(st,t.k));
+    task.tasks.forEach((t,i)=>ck(cov[i],`${i+1}. madde: ${t.t}`));
+    ck(greet,'Selamlama (Dear … / Hi …)');ck(close,'Kapanış (Best regards / Thanks …)');
+    P.task=cov.filter(Boolean).length/cov.length;
+    P.dev=clamp01(st.n/110)*(st.sents>=5?1:0.8);
+    P.org=0.35*greet+0.25*close+0.4*clamp01(st.links.length/3);
+    if(task.reg==='formal'){const bad=st.inf.length+(st.contr>2?1:0);P.reg=clamp01(1-0.3*bad);ck(!bad,st.inf.length?`Resmî e-postada gündelik kelime: ${st.inf.join(', ')}`:st.contr>2?`Resmî e-postada çok kısaltma (${st.contr}): I'm → I am`:'Resmî üslup korunmuş');}
+    else{P.reg=clamp01(1-0.3*st.inf.length);ck(!st.inf.length,st.inf.length?`Argo/çok gündelik: ${st.inf.join(', ')}`:'Arkadaşça ama düzgün üslup');}
+  }else if(kind==='disc'){
+    const stance=/\b(i (strongly |firmly |partly |completely )?(believe|think|feel|agree|disagree|support|prefer)|in my (view|opinion)|from my (perspective|point of view)|personally|my view is|i am convinced)\b/.test(st.low);
+    const names=(task.posts||[]).map(p=>p[0].toLowerCase());const engage=names.some(n=>st.words.includes(n))||/\b(as .{1,20} (says|said|mentions|points out|suggests)|i agree with|i disagree with|my classmate)\b/.test(st.low);
+    const copy=Math.max(wrCopyRun(text,task.prof),...(task.posts||[]).map(p=>wrCopyRun(text,p[1])));
+    ck(stance,'Görüşünü açıkça belirt (I believe / In my view …)');ck(reason,'Gerekçe ver (because / for this reason …)');ck(example,'Somut örnek ver (for example / in my experience …)');
+    ck(engage,'Sınıf arkadaşlarından birine değin (As Kelly says … / I agree with Paul …)');ck(st.n>=100,`En az 100 kelime (${st.n})`);ck(copy<8,copy<8?'Gönderilerden kopya yok':`Gönderilerden ${copy} kelime art arda kopyalanmış`);
+    P.task=(stance+reason+example+engage)/4;P.dev=clamp01(st.n/120);P.org=clamp01(st.links.length/4);P.reg=clamp01(1-0.3*st.inf.length);
+    if(copy>=8)P.task*=0.6;
+  }else{
+    const q=task.q||'';const qk=wrWords(q).filter(w=>w.length>=5&&!AC_STOP.has(w));const rel=!qk.length||qk.some(k=>st.words.some(x=>x.startsWith(k.slice(0,5))));
+    ck(st.n>=50,`Yeterli uzunluk (${st.n} kelime; 45 sn'de ~70–110 iyi)`);ck(reason,'Gerekçe verdin');ck(example,'Örnek ya da kendi deneyimin');ck(rel,'Soruyla ilgili kaldın');
+    P.task=(rel+reason+example)/3;P.dev=clamp01(st.n/90);P.org=clamp01(st.links.length/3);P.reg=1;
+  }
+  P.acc=lt&&lt.ok?clamp01(1-(wErr/Math.max(1,st.n)*100)/8):null;
+  P.range=(clamp01((st.ttr-0.35)/0.25)+clamp01(st.awl.length/Math.max(1,st.n)*100/3)+(kind==='speak'?clamp01(st.n/80):clamp01(st.sub/Math.max(1,st.sents)/0.6)))/3;
+  if(P.acc!==null)ck(wErr/Math.max(1,st.n)*100<3,`Hata yoğunluğu: 100 kelimede ${(wErr/Math.max(1,st.n)*100).toFixed(1)}`);
+  const W={task:0.25,dev:0.15,org:0.15,acc:0.25,range:0.12,reg:0.08};let s=0,ws=0;for(const k in W)if(P[k]!==null&&P[k]!==undefined){s+=W[k]*P[k];ws+=W[k];}
+  let band=roundBand(1+5*(s/ws));
+  if(st.n<30)band=Math.min(band,2);if(kind==='email'&&st.n<60)band=Math.min(band,3.5);if(kind==='disc'&&st.n<70)band=Math.min(band,3);if(P.task<0.34)band=Math.min(band,2.5);
+  const tips=Object.entries(P).filter(([k,v])=>v!==null).sort((a,b)=>a[1]-b[1]).slice(0,2).filter(([k,v])=>v<0.8).map(([k])=>WR_TIP[k](kind,st));
+  return{band,cefr:bandCefr(band),P,checks,st,errs,wErr,lt:!!(lt&&lt.ok&&lt.online!==false),tips};
+}
+const WR_TIP={
+  task:k=>k==='email'?'Görevin üç maddesinin her birine ayrı bir cümle ya da paragraf ayır.':k==='disc'?'Önce görüşünü söyle, sonra gerekçe + somut örnek ver ve bir arkadaşının fikrine değin.':'Soruya doğrudan cevap ver, sonra nedenini ve bir örneği söyle.',
+  dev:(k,st)=>k==='speak'?'Daha uzun konuş: cevap + neden + örnek + kısa sonuç.':`Biraz daha geliştir (${st.n} kelime). Her fikri bir örnek ya da sonuçla genişlet.`,
+  org:()=>'Fikirleri bağla: First, … In addition, … However, … For this reason, …',
+  acc:()=>'İşaretli hatalara dokun; düzeltip tekrar gönder. Aynı hatanın alıştırmaları teşhis ekranında.',
+  range:()=>'Kelime ve yapıyı çeşitlendir: yan cümle (which, although), akademik kelime (significant, impact, approach).',
+  reg:k=>k==='email'?'Hocaya/kuruma yazarken kısaltma ve gündelik kelime kullanma: I am, would like to, could you please.':'Argo kelimelerden kaçın.'
+};
+/* hataları teşhis sistemine işle: her kategori için hata kadar "yanlış", hatasızsa bir "doğru" */
+function wrDiag(res,label){
+  const map={spell:'spell',verb:'verb',art:'art',prep:'prep',gram:'gram',colloc:'colloc',vocab:'vocab',punct:'gram'};const cnt={};
+  res.errs.forEach(x=>{const c=map[x.cat];if(c)cnt[c]=(cnt[c]||0)+1;});
+  ['spell','verb','art','prep','gram'].forEach(c=>{const n=Math.min(3,cnt[c]||0);if(!n)diagRecord(c,true,[],label);for(let i=0;i<n;i++)diagRecord(c,false,[],label);});
+  ['colloc','vocab'].forEach(c=>{for(let i=0;i<Math.min(2,cnt[c]||0);i++)diagRecord(c,false,[],label);});
+}
+/* hatalı yerleri işaretli metin */
+function wrMarked(text,errs,tag){
+  const es=errs.slice().sort((a,b)=>a.off-b.off);let out='',pos=0;
+  es.forEach((x)=>{const i=errs.indexOf(x);if(x.off<pos)return;out+=esc(text.slice(pos,x.off))+`<mark class="wr-e wr-${x.cat}" onclick="wrTip(${i},'${tag}')">${esc(text.substr(x.off,x.len))||'&nbsp;'}</mark>`;pos=x.off+x.len;});
+  return (out+esc(text.slice(pos))).replace(/\n/g,'<br>');
+}
+const WR_CAT_TR={spell:'Yazım',verb:'Fiil',art:'Artikel',prep:'Edat',gram:'Dilbilgisi',colloc:'Eşdizim',vocab:'Kelime seçimi',punct:'Noktalama',style:'Üslup önerisi'};
+function wrResHTML(res,prev){
+  const bar=(k,v)=>v===null?`<div class="wr-pt"><span>${WR_PART_TR[k]}</span><small class="muted">internet yok, ölçülmedi</small></div>`:`<div class="wr-pt"><span>${WR_PART_TR[k]}</span><div class="dg-bar"><i style="width:${Math.max(4,Math.round(v*100))}%;background:${v>=0.8?'var(--green)':v>=0.55?'var(--gold)':'var(--red)'}"></i></div></div>`;
+  const dlt=prev?`<div class="wr-dl">Önceki deneme: ${prev.band} → şimdi ${res.band}${res.band>prev.band?' 📈':res.band<prev.band?' 📉':''} · hata ${prev.errs.filter(x=>x.cat!=='style').length} → ${res.errs.filter(x=>x.cat!=='style').length}</div>`:'';
+  return `<div class="wr-band"><div><b>${res.band.toFixed(1)}</b><small>/ 6</small></div><div><span class="ac-tag">${res.cefr}</span><div class="muted" style="font-weight:700;font-size:13px">Tahmini bant (otomatik)</div></div></div>${dlt}
+  <div class="card" style="margin-top:10px">${Object.entries(res.P).map(([k,v])=>bar(k,v)).join('')}</div>
+  ${res.tips.length?`<div class="card wr-tips"><h3>Önce bunlar</h3>${res.tips.map(t=>`<div>👉 ${esc(t)}</div>`).join('')}</div>`:''}
+  <div class="card"><h3>Kontrol listesi</h3>${res.checks.map(c=>`<div class="ac-chk ${c.ok?'y':'n'}">${c.ok?'✓':'✗'} ${esc(c.t)}</div>`).join('')}
+  ${res.lt?'':'<div class="muted" style="font-weight:700;font-size:12px;margin-top:6px">İnternet yok: ayrıntılı dilbilgisi servisi atlandı, yalnız uygulamanın kendi hata kuralları uygulandı.</div>'}</div>`;
+}
+
+/* ---------- 3) Yazma ekranı ---------- */
+let WR=null;
+function wrList(kind){return kind==='email'?EMAILS:DISCUSS;}
+function wrStore(){const D=acD();return D.wr||(D.wr={});}
+function wrOpen(kind,id,opt={}){
+  const list=wrList(kind);const st=wrStore();
+  const task=id?list.find(x=>x.id===id):list.slice().sort((a,b)=>((st[a.id]||{}).n||0)-((st[b.id]||{}).n||0)||Math.random()-0.5)[0];
+  if(WR&&WR.timer)clearInterval(WR.timer);
+  WR={kind,task,text:'',start:Date.now(),limit:(kind==='email'?7:10)*60,mode:'write',res:null,prev:null,mock:!!opt.mock,onDone:opt.onDone||null,tries:0};
+  wrRender();
+}
+function wrPromptHTML(){
+  const t=WR.task;
+  if(WR.kind==='email')return `<div class="ac-tag">Write an Email · 7 dk</div><div class="card wr-task"><p style="margin:0 0 8px;font-weight:700">${esc(t.sit)}</p><div class="muted" style="font-weight:800;font-size:13px">E-postanda:</div><ul>${t.tasks.map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul><div class="muted" style="font-weight:700;font-size:12px">Alıcı: ${esc(t.to)} · ${t.reg==='formal'?'resmî üslup':'samimi ama düzgün üslup'} · önerilen 100–150 kelime</div></div>`;
+  return `<div class="ac-tag">Academic Discussion · ${esc(t.course)} · 10 dk</div><div class="card wr-task"><div class="wr-prof"><b>👩‍🏫 Hoca</b><p>${esc(t.prof)}</p></div>${t.posts.map(p=>`<div class="wr-post"><b>${esc(p[0])}</b><p>${esc(p[1])}</p></div>`).join('')}<div class="muted" style="font-weight:700;font-size:12px">Tartışmaya kendi katkını yaz · en az 100 kelime</div></div>`;
+}
+function wrHead(){return `<div class="lhead"><button class="x" onclick="wrExit()">✕</button><div style="flex:1;font-weight:900">${WR.kind==='email'?'📧 Write an Email':'💬 Academic Discussion'}${WR.mock?' · Deneme':''}</div><b id="wrtm" class="wr-tm"></b></div>`;}
+function wrRender(){
+  if(WR.mode==='write'){
+    app.innerHTML=`<div class="lesson">${wrHead()}<div class="lbody">${wrPromptHTML()}
+    <textarea class="inp wr-inp" id="wrt" placeholder="${WR.kind==='email'?'Dear …':'Yazmaya başla…'}" autocapitalize="sentences" autocorrect="off" spellcheck="false" oninput="wrCount()">${esc(WR.text)}</textarea>
+    <div class="wr-cnt"><span id="wrn">0 kelime</span>${WR.tries?'<span class="muted">Düzeltip tekrar gönder</span>':''}</div></div>
+    <div class="lfoot"><button class="btn" id="wrgo" onclick="wrSubmit()">Değerlendir</button></div></div>`;
+    wrCount();if(WR.timer)clearInterval(WR.timer);WR.timer=setInterval(wrTick,1000);wrTick();
+  }else{
+    const r=WR.res;
+    app.innerHTML=`<div class="lesson">${wrHead()}<div class="lbody">${wrResHTML(r,WR.prev)}
+    <div class="card"><h3>Metnin ${r.errs.length?`<small class="muted">· işaretlere dokun</small>`:''}</h3><div class="wr-txt">${wrMarked(WR.text,r.errs,'wr')}</div><div id="wrtip"></div>
+    ${r.errs.length?`<div class="wr-leg">${[...new Set(r.errs.map(x=>x.cat))].map(c=>`<span class="wr-e wr-${c}">${WR_CAT_TR[c]} ${r.errs.filter(x=>x.cat===c).length}</span>`).join('')}</div>`:''}</div>
+    <details class="card"><summary><b>📄 Örnek cevap</b></summary><div class="wr-model">${wrModelHTML(WR.task.model)}</div><div class="muted" style="font-weight:700;font-size:12px">Altı çizili ifadeler, kendi metninde kullanabileceğin bağlaçlar.</div></details></div>
+    <div class="lfoot"><div style="display:flex;gap:10px">${WR.mock?`<button class="btn" onclick="wrDone()">Sonraki bölüm →</button>`:`<button class="btn ghost" onclick="wrRevise()">✏️ Düzelt, tekrar gönder</button><button class="btn" onclick="wrDone()">Bitti</button>`}</div></div></div>`;
+  }
+}
+function wrModelHTML(m){let h=esc(m);WR_LINK.slice().sort((a,b)=>b.length-a.length).forEach(l=>{h=h.replace(new RegExp('\\b('+l.replace(/ /g,'\\s')+')\\b','gi'),'<u>$1</u>');});return h.replace(/\n/g,'<br>');}
+function wrCount(){const t=$('#wrt');if(!t)return;WR.text=t.value;const n=wrWords(t.value).length;const el=$('#wrn');if(el)el.textContent=n+' kelime';const b=$('#wrgo');if(b)b.disabled=n<5;}
+function wrTick(){
+  const el=$('#wrtm');if(!WR||WR.mode!=='write'||!el){if(WR&&WR.timer&&!el){clearInterval(WR.timer);WR.timer=null;}return;}
+  const left=WR.limit-Math.floor((Date.now()-WR.start)/1000);el.textContent=(left<0?'+':'')+mmss(Math.abs(left));el.classList.toggle('late',left<60);
+  if(left===0){beep(false);if(WR.mock){toast('⏰ Süre doldu, gönderiliyor');wrSubmit();}else toast('⏰ Süre doldu. İstersen bitirip gönder.');}
+}
+async function wrSubmit(){
+  if(!WR||WR.busy)return;const t=$('#wrt');if(t)WR.text=t.value;if(wrWords(WR.text).length<5){toast('Biraz daha yaz');return;}
+  WR.busy=true;const b=$('#wrgo');if(b){b.disabled=true;b.textContent='Kontrol ediliyor…';}
+  const names=WR.kind==='disc'?WR.task.posts.map(p=>p[0]):[];
+  const lt=mergeChecks(await ltCheck(WR.text,names.concat(['Kaya','Lin'])),learnerCheck(WR.text));
+  const res=wrScore(WR.kind,WR.task,WR.text,lt);
+  WR.busy=false;if(!WR)return;
+  WR.prev=WR.res;WR.res=res;WR.tries++;WR.mode='fb';if(WR.timer){clearInterval(WR.timer);WR.timer=null;}
+  const st=wrStore();const r=st[WR.task.id]||(st[WR.task.id]={n:0,best:0,hist:[]});r.n++;r.best=Math.max(r.best,res.band);r.last=res.band;r.hist.push(res.band);if(r.hist.length>10)r.hist.shift();
+  if(WR.tries===1){wrDiag(res,WR.kind==='email'?'Yazma: e-posta':'Yazma: akademik tartışma');acStat(WR.kind==='email'?'wrE':'wrD',res.band>=4);addXP(10);}
+  if(WR.mock&&WR.onScore)WR.onScore(res.band);
+  save();wrRender();scrollTo(0,0);
+}
+function wrTip(i,tag){
+  const src=tag==='iv'?(L&&L.cur&&L.cur.res):WR&&WR.res;if(!src)return;const x=src.errs[i];const box=$(tag==='iv'?'#ivtip':'#wrtip');if(!box||!x)return;
+  box.innerHTML=`<div class="wr-tipbox"><b>${WR_CAT_TR[x.cat]||x.cat}</b> · <span>${esc(x.long||x.msg)}</span>${x.rep.length?`<div style="margin-top:6px">${x.rep.map((r,j)=>tag==='wr'&&!x.done?`<button class="wr-rep" onclick="wrApply(${i},${j})">${esc(x.bad)} → <b>${esc(r)||'(sil)'}</b> ✓</button>`:`<span class="wr-rep">${esc(x.bad)} → <b>${esc(r)||'(sil)'}</b></span>`).join(' ')}</div>${tag==='wr'&&!x.done?'<div class="muted" style="font-size:12px;font-weight:700;margin-top:4px">Dokun: düzeltme metnine uygulanır (sonra tekrar gönder).</div>':''}`:''}</div>`;
+}
+/* öneriyi metne uygula: sonraki hataların konumlarını kaydır, işaretleri yeniden çiz */
+function wrApply(i,j){
+  const r=WR&&WR.res;if(!r)return;const x=r.errs[i];if(!x||x.done)return;const rep=x.rep[j]||'';
+  if(WR.text.substr(x.off,x.len)!==x.bad){toast('Bu kısım değişmiş');return;}
+  WR.text=WR.text.slice(0,x.off)+rep+WR.text.slice(x.off+x.len);const d=rep.length-x.len;
+  r.errs.forEach(y=>{if(y!==x&&y.off>x.off)y.off+=d;});x.done=true;x.len=rep.length;x.bad=rep;
+  /* indeksler r.errs'e göre kalmalı: uygulananlar sıfır uzunlukla geçilir, boş işaretleri silinir */
+  const box=document.querySelector('.wr-txt');if(box)box.innerHTML=wrMarked(WR.text,r.errs.map(y=>y.done?{...y,len:0}:y),'wr').replace(/<mark class="wr-e wr-\w+" onclick="wrTip\(\d+,'wr'\)">&nbsp;<\/mark>/g,'');
+  const tb=$('#wrtip');if(tb)tb.innerHTML=`<div class="wr-tipbox">✓ Uygulandı: <b>${esc(rep)||'(silindi)'}</b>. Hepsini bitirince “Düzelt, tekrar gönder”e dokun.</div>`;
+}
+function wrRevise(){WR.mode='write';WR.start=Date.now();WR.limit=Math.max(WR.limit,5*60);wrRender();}
+function wrDone(){const cb=WR&&WR.onDone;if(WR&&WR.timer)clearInterval(WR.timer);WR=null;if(cb)cb();else{TAB='practice';PSUB='toefl';render();}}
+function wrExit(){
+  if(WR&&WR.mode==='write'&&wrWords(WR.text).length>10&&!confirm('Yazdıkların kaybolacak. Çıkılsın mı?'))return;
+  if(WR&&WR.mock&&typeof mockAbort==='function'){mockAbort();return;}
+  if(WR&&WR.timer)clearInterval(WR.timer);WR=null;TAB='practice';PSUB='toefl';render();
+}
+
+/* ---------- 4) Dinleme ---------- */
+const LS_TN={gist:'ana fikir',detail:'ayrıntı',infer:'çıkarım',func:'amaç/işlev'};
+const lsAll=()=>CONVOS.map(x=>[x,'conv']).concat(ANNOUNCE.map(x=>[x,'ann']),TALKS.map(x=>[x,'talk']));
+const lsSet=id=>{const r=lsAll().find(([x])=>x.id===id);return r?r[0]:null;};
+const lsKind=set=>CONVOS.includes(set)?'conv':ANNOUNCE.includes(set)?'ann':'talk';
+/* okunacak parçalar: konuşmada her satır kendi sesiyle; uzun metinde 2'şer cümle */
+function lsChunks(set){
+  if(set.lines){const who=[...new Set(set.lines.map(l=>l[0]))];return set.lines.map(([w,t])=>({t,w,v:who.indexOf(w),p:[1,1.2,0.9][who.indexOf(w)%3]}));}
+  const s=set.text.match(/[^.!?]+[.!?]+/g)||[set.text];const out=[];for(let i=0;i<s.length;i+=2)out.push({t:s.slice(i,i+2).join(' ').trim(),w:'',v:0,p:1});return out;
+}
+let LSP=null;
+function lsPlay(id){
+  if(LSP&&LSP.id===id&&LSP.on){lsStop();return;}
+  const set=lsSet(id);if(!set)return;LSP={id,c:lsChunks(set),i:LSP&&LSP.id===id&&LSP.i<lsChunks(set).length?LSP.i:0,on:true};lsUi();lsNext();
+}
+function lsNext(){
+  if(!LSP||!LSP.on)return;if(LSP.i>=LSP.c.length){LSP.on=false;LSP.i=0;lsUi(true);return;}
+  const c=LSP.c[LSP.i],me=LSP;lsUi();
+  speak(c.t,{voice:c.v,pitch:c.p,onend:()=>{if(LSP===me&&me.on){me.i++;setTimeout(lsNext,c.w?350:150);}}});
+}
+function lsStop(){if(LSP)LSP.on=false;try{speechSynthesis.cancel();}catch(e){}lsUi();}
+function lsUi(done){
+  const b=$('#lsbtn');if(b&&LSP)b.textContent=LSP.on?'⏸ Durdur':done?'↻ Baştan dinle':LSP.i?'▶️ Devam et':'▶️ Dinle';
+  const p=$('#lsprog');if(p&&LSP)p.style.width=Math.round(100*(done?1:LSP.i/LSP.c.length))+'%';
+  const w=$('#lswho');if(w&&LSP&&LSP.on){const c=LSP.c[LSP.i];w.textContent=c&&c.w?'🗣 '+c.w:'🎧 Dinliyorsun…';}else if(w)w.textContent=done?'✓ Bitti':'';
+}
+const lsTitle=k=>({conv:'Listen to a Conversation',ann:'Listen to an Announcement',talk:'Listen to an Academic Talk'})[k];
+function lsPlayer(set,small){return `<div class="ls-pl${small?' sm':''}"><button class="btn blue${small?' sm':''}" id="lsbtn" onclick="lsPlay('${set.id}')">▶️ Dinle</button><div class="ls-bar"><i id="lsprog"></i></div><small id="lswho"></small></div>`;}
+EXTRA_RENDER.lsAudio=e=>{const set=e.set,k=lsKind(set);LSP=null;
+  setTimeout(()=>{if(L&&L.cur===e&&!e.noAuto)lsPlay(set.id);},400);
+  return{b:`<div class="ac-tag">${lsTitle(k)}</div><div class="h1" style="margin:6px 0 4px">${esc(set.title)}</div>
+  <p class="muted" style="font-weight:700;margin:0 0 12px">${k==='talk'?esc(set.course)+' dersi · ':''}Metni göremezsin; dikkatle dinle${e.mock?' (bir kez)':''}. İstersen not al. Sonra ${set.qs.length} soru gelecek.</p>
+  ${lsPlayer(set)}${k==='conv'?`<div class="ls-who">${[...new Set(set.lines.map(l=>l[0]))].map((w,i)=>`<span>${['🧑','👩‍🏫','🧔'][i%3]} ${esc(w)}</span>`).join('')}</div>`:''}`,
+  foot:`<button class="btn" onclick="lsStop();introNext()">Sorulara geç</button>`};};
+function lsTranscript(set){return set.lines?set.lines.map(l=>`<b>${esc(l[0])}:</b> ${esc(l[1])}`).join('<br>'):esc(set.text);}
+function lsQ(set,qi,mock){
+  const q=set.qs[qi];const e={type:'lsQ',set,qi,q,options:shuffle(q.o.slice()),answer:q.o[0],mock,rule:'Dinleme: '+LS_TN[q.t],diagIds:[]};
+  e.cat=acCat(e,'listen','ls',set.id+':'+qi);e.regen=()=>lsQ(set,qi);return e;
+}
+EXTRA_RENDER.lsQ=e=>({b:`<div class="ac-tag">${lsTitle(lsKind(e.set))} · ${esc(LS_TN[e.q.t])}</div>${e.mock?'':lsPlayer(e.set,true)}
+  <div class="qtitle" style="margin:8px 0 12px">${esc(e.q.q)}</div><div class="opts">${e.options.map((o,i)=>`<button class="opt" id="o${i}" onclick="sel(${i},0)"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('')}</div>`});
+EXTRA_ANSWER.lsQ=(e,ok)=>`${ok?'':`<div class="ans"><span>Doğrusu: ${esc(e.answer)}</span></div>`}<details class="ls-tr"><summary>📜 Dinlediğin metin</summary><div>${lsTranscript(e.set)}</div></details>`;
+function lsQueue(set,mock){const q=[{type:'lsAudio',set,mock,id:'ls:'+set.id}];set.qs.forEach((_,i)=>q.push(lsQ(set,i,mock)));return q;}
+function lsPickSet(kind){const list=kind==='conv'?CONVOS:kind==='ann'?ANNOUNCE:TALKS;const P=acD().pass;return list.slice().sort((a,b)=>((P[a.id]||{}).n||0)-((P[b.id]||{}).n||0)||Math.random()-0.5)[0];}
+function lsSession(kind,id){
+  RET_TAB='practice';const set=id?lsSet(id):lsPickSet(kind);const P=acD().pass;const r=P[set.id]||(P[set.id]={best:0,n:0,last:0});
+  begin({kind:'practice',queue:lsQueue(set),title:'Dinleme tamam!',onFinish:acc=>{r.n++;r.last=acc;r.best=Math.max(r.best,acc);save();return '';}});
+}
+/* Listen and Choose a Response */
+function lcrEx(it,mock){
+  const e={type:'lcr',it,options:shuffle(it.o.slice()),answer:it.o[0],mock,rule:'Listen and Choose a Response',diagIds:[]};
+  e.cat=acCat(e,'listen','lcr','lcr:'+it.id);e.regen=()=>lcrEx(it);return e;
+}
+EXTRA_RENDER.lcr=e=>{setTimeout(()=>{if(L&&L.cur===e)speak(e.it.s);},350);
+  return{b:`<div class="ac-tag">Listen and Choose a Response</div><div class="qtitle" style="margin:6px 0 10px">Duyduğun söze en uygun cevabı seç</div>
+  <div class="lcr-play"><button class="sp big" onclick="speak(L.cur.it.s)">🔊</button>${e.mock?'':`<button class="sp" onclick="speak(L.cur.it.s,{slow:1})">🐢</button>`}</div>
+  <div class="opts">${e.options.map((o,i)=>`<button class="opt" id="o${i}" onclick="sel(${i},0)"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('')}</div>`};};
+EXTRA_ANSWER.lcr=(e,ok)=>`<div class="ans"><button onclick="speak(L.cur.it.s)">🔊</button><span>Duyduğun: “${esc(e.it.s)}”</span></div>${ok?'':`<div class="tr">Doğru cevap: ${esc(e.answer)}</div>`}`;
+function lcrSession(n){RET_TAB='practice';begin({kind:'practice',queue:acPick(LCR,x=>'lcr:'+x.id,n||8).map(x=>lcrEx(x)),title:'Dinleme tamam!'});}
+
+/* ---------- 5) Konuşma ---------- */
+/* Listen and Repeat: mikrofon varsa motorun konuşma değerlendirmesi, yoksa duyduğunu yaz */
+function rpEx(set,i,mock){
+  const e={type:'lsRepeat',set,i,say:set.s[i],answer:set.s[i],thr:0.8,mock,rule:'Listen and Repeat',diagIds:[]};
+  e.cat=(ok,given)=>{if(!e.retry)acStat('rep',ok);if(MOCK&&MOCK.on&&!e.retry)MOCK.rep.push(given?speechScore(given,e.say).score:(ok?0.85:0.4));return 'pron';};
+  e.regen=()=>rpEx(set,i);return e;
+}
+EXTRA_RENDER.lsRepeat=e=>{setTimeout(()=>{if(L&&L.cur===e)speak(e.say);},350);const mic=speakOK();
+  return{b:`<div class="ac-tag">Listen and Repeat · ${e.i+1}/7</div>${e.i===0?`<div class="card" style="margin:6px 0 10px;font-weight:700">${esc(e.set.ctx)}</div>`:''}
+  <div class="qtitle" style="margin:4px 0 10px">${mic?'Dinle ve aynen tekrar et':'Dinle ve duyduğun cümleyi yaz'}</div>
+  <div class="lcr-play"><button class="sp big" onclick="speak(L.cur.say)">🔊</button>${e.mock?'':`<button class="sp" onclick="speak(L.cur.say,{slow:1})">🐢</button>`}</div>
+  ${mic?`<button class="mic" id="mic" onclick="micTap()">🎤</button><div class="heard" id="heard">${micHint()}</div><div id="recbox"></div>`:typeBox('Duyduğun cümle…')}`,
+  foot:mic?`<button class="btn ghost" onclick="resolve(false,'','')">Atla</button>`:null};};
+EXTRA_CHECK.lsRepeat=e=>{const inp=$('#inp');if(!inp)return null;const g=inp.value.trim();if(!g)return null;const s=speechScore(g,e.say).score;return{ok:s>=0.85,note:`Benzerlik: %${Math.round(s*100)}`,given:g};};
+EXTRA_ANSWER.lsRepeat=(e,ok)=>`<div class="ans"><button onclick="speak(L.cur.say)">🔊</button><span>${esc(e.say)}</span></div>`;
+function rpSession(id){RET_TAB='practice';const st=acD().st;const set=id?REPEAT.find(x=>x.id===id):rnd(REPEAT);
+  begin({kind:'practice',queue:set.s.map((_,i)=>rpEx(set,i)),title:'Tekrar görevi tamam!',noRetry:true});}
+
+/* Take an Interview: soru sesli sorulur, cevap uzun konuşma olarak tanınır (sürekli tanıma), sonra değerlendirilir */
+let IVR=null;
+function ivEx(set,i,mock){
+  const e={type:'ivQ',set,i,q:set.qs[i],mock,rule:'Take an Interview',diagIds:[],sec:45};
+  e.cat=ok=>{if(!e.retry)acStat('iv',ok);return 'gram';};return e;
+}
+EXTRA_RENDER.ivQ=e=>{setTimeout(()=>{if(L&&L.cur===e)speak((e.i===0?e.set.intro+' ':'')+e.q,{voice:1});},350);const mic=TOP&&SR&&!SRFAIL&&S.settings.speak;
+  return{b:`<div class="ac-tag">Take an Interview · ${esc(e.set.topic)} · ${e.i+1}/4</div>
+  <div class="iv-who"><span>🧑‍💼</span><div><button class="sp" onclick="speak(L.cur.q,{voice:1})">🔊</button> <button class="linkbtn" onclick="this.nextElementSibling.hidden=false;this.remove()">Soruyu göster</button><div class="iv-q" hidden>${esc(e.q)}</div></div></div>
+  <p class="muted" style="font-weight:700;margin:8px 0">${mic?`Hazırlanma yok: 🎤'a dokun ve ~${e.sec} saniye konuş. Cevap + neden + örnek.`:'Bu cihazda ses tanıma yok: cevabını konuşur gibi yaz.'}</p>
+  ${mic?`<button class="mic" id="ivmic" onclick="ivMic()">🎤</button><div class="iv-tm" id="ivtm"></div><div class="heard iv-heard" id="ivh"></div>`:`<textarea class="inp wr-inp" id="ivt" style="min-height:130px" placeholder="Cevabın…" autocorrect="off" spellcheck="false"></textarea>`}`,
+  foot:`<button class="btn" id="ivgo" onclick="ivEval()">Bitir ve değerlendir</button>`};};
+function ivMic(){
+  const e=L&&L.cur;if(!e||e.type!=='ivQ'||L.checked)return;
+  if(IVR&&IVR.r){try{IVR.r.stop();}catch(x){}return;}
+  try{speechSynthesis.cancel();}catch(x){}
+  const r=new SR();r.lang='en-US';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
+  IVR={r,fin:e.txt||'',int:'',t0:Date.now(),e};const m=$('#ivmic');if(m)m.classList.add('on');
+  const show=()=>{const h=$('#ivh');if(h)h.innerHTML=esc(IVR.fin)+(IVR.int?' <i>'+esc(IVR.int)+'</i>':'')||'🔴 Dinliyorum…';};
+  r.onresult=ev=>{let it='';for(let i=ev.resultIndex;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)IVR.fin=(IVR.fin+' '+x[0].transcript).trim();else it+=x[0].transcript;}IVR.int=it;show();};
+  r.onerror=ev=>{if(['not-allowed','service-not-allowed','network','language-not-supported'].includes(ev.error)){SRFAIL=true;toast('Ses tanıma çalışmadı; cevabını yazabilirsin');}};
+  r.onend=()=>{if(!IVR)return;e.txt=(IVR.fin+' '+IVR.int).trim();clearInterval(IVR.tm);IVR=null;const m=$('#ivmic');if(m)m.classList.remove('on');
+    if(SRFAIL&&L&&L.cur===e){renderLesson();}};
+  IVR.tm=setInterval(()=>{const el=$('#ivtm');const s=Math.floor((Date.now()-(IVR?IVR.t0:Date.now()))/1000);if(el)el.textContent=mmss(s)+' / 0:'+e.sec;if(IVR&&s>=e.sec+5){try{IVR.r.stop();}catch(x){}}},500);
+  show();r.start();
+}
+async function ivEval(){
+  const e=L&&L.cur;if(!e||e.type!=='ivQ'||L.checked||e.busy)return;
+  if(IVR&&IVR.r){try{IVR.r.stop();}catch(x){}await new Promise(r=>setTimeout(r,600));}
+  const t=$('#ivt');const text=(t?t.value:e.txt||'').trim();if(wrWords(text).length<3){toast('Önce cevabını söyle ya da yaz');return;}
+  e.busy=true;const b=$('#ivgo');if(b){b.disabled=true;b.textContent='Değerlendiriliyor…';}
+  const lt=mergeChecks(await ltCheck(text,[]),learnerCheck(text));const res=wrScore('speak',{q:e.q},text,lt);e.res=res;e.text=text;e.busy=false;
+  if(!L||L.cur!==e)return;
+  if(!e.retry)wrDiag(res,'Konuşma: mülakat');if(MOCK&&MOCK.on)MOCK.iv.push(res.band);
+  resolve(res.band>=3.5,'',text);
+}
+EXTRA_ANSWER.ivQ=e=>{const r=e.res;if(!r)return '';
+  return `${wrResHTML(r,null)}<div class="card"><h3>Söylediğin ${r.errs.length?'<small class="muted">· işaretlere dokun</small>':''}</h3><div class="wr-txt">${wrMarked(e.text,r.errs,'iv')}</div><div id="ivtip"></div></div>
+  <div class="tr">💡 İyi bir cevap: doğrudan cevap → neden (because …) → örnek (for example …) → kısa sonuç. Ses tanıma noktalama koymaz; bu yüzden yalnız dilbilgisi hatalarına bakıldı.</div>`;};
+function ivSession(id){RET_TAB='practice';const set=id?INTERVIEW.find(x=>x.id===id):rnd(INTERVIEW);
+  begin({kind:'practice',queue:set.qs.map((_,i)=>ivEx(set,i)),title:'Mülakat tamam!',noRetry:true});}
+
+/* ---------- 6) Deneme sınavı ---------- */
+let MOCK=null;
+const accBand=a=>a>=95?6:a>=88?5.5:a>=80?5:a>=72?4.5:a>=64?4:a>=55?3.5:a>=45?3:a>=35?2.5:a>=25?2:1.5;
+const repBand=s=>s>=0.95?6:s>=0.9?5.5:s>=0.85?5:s>=0.8?4.5:s>=0.72?4:s>=0.64?3.5:s>=0.55?3:s>=0.45?2.5:s>=0.35?2:1.5;
+const avgB=a=>a.length?roundBand(a.reduce((x,y)=>x+y,0)/a.length):null;
+function mockPlan(mode){
+  const full=mode==='full';const P=rnd(PASSAGES),D=shuffle(DAILY.slice()).slice(0,full?2:1);
+  const read=()=>{const q=[];for(let i=0;i<(full?2:1);i++)q.push(ctwMake());D.forEach(T=>T.qs.forEach((_,i)=>q.push(rdQ(T,i))));
+    q.push(rdRead(P));shuffle(P.qs.map((_,i)=>i)).slice(0,full?8:5).sort((a,b)=>a-b).forEach(i=>q.push(rdQ(P,i)));return q;};
+  const listen=()=>{const q=shuffle(LCR.slice()).slice(0,full?8:5).map(x=>lcrEx(x,true));
+    q.push(...lsQueue(rnd(CONVOS),true));if(full)q.push(...lsQueue(rnd(ANNOUNCE),true));q.push(...lsQueue(rnd(TALKS),true));if(full)q.push(...lsQueue(rnd(TALKS.filter(t=>!q.some(e=>e.set===t))),true));return q;};
+  const speakQ=()=>{const rp=rnd(REPEAT),iv=rnd(INTERVIEW);return rp.s.slice(0,full?7:5).map((_,i)=>rpEx(rp,i,true)).concat(iv.qs.slice(0,full?4:2).map((_,i)=>ivEx(iv,i,true)));};
+  return[
+    {k:'R',name:'Reading',sub:full?'Complete the Words · Daily Life · Academic Passage':'Kısa okuma bölümü',run:()=>mockLesson('R',read())},
+    {k:'L',name:'Listening',sub:'Choose a Response · konuşma · ders',run:()=>mockLesson('L',listen())},
+    {k:'W',name:'Writing',sub:full?'Build a Sentence · Email · Discussion':'Build a Sentence · Email',run:()=>mockLesson('W1',shuffle(BUILDS.slice()).slice(0,full?10:5).map(bsBuild))},
+    {k:'W2',name:'Writing · e-posta',run:()=>mockWrite('email')},
+    ...(full?[{k:'W3',name:'Writing · tartışma',run:()=>mockWrite('disc')}]:[]),
+    {k:'S',name:'Speaking',sub:'Listen and Repeat · Interview',run:()=>mockLesson('S',speakQ())}
+  ];
+}
+function mockStart(mode){
+  MOCK={on:true,mode,steps:mockPlan(mode),i:0,sc:{},rep:[],iv:[],wr:[],t0:Date.now()};
+  const secs=MOCK.steps.filter(s=>s.sub);
+  modal(`<h2>📝 ${mode==='full'?'Tam deneme (~60 dk)':'Hızlı deneme (~25 dk)'}</h2><p class="muted" style="font-weight:700">Gerçek sınav gibi: yanlışlar tekrar sorulmaz, dinlemede yavaşlatma yok, yazma görevlerinde süre dolunca otomatik gönderilir. Sonunda her bölüm ve genel için 1–6 bant tahmini alırsın.</p>
+  ${secs.map((s,i)=>`<div class="row" style="padding:6px 0"><b>${i+1}. ${s.name}</b><small class="muted" style="margin-left:auto">${esc(s.sub)}</small></div>`).join('')}
+  <div style="display:flex;gap:10px;margin-top:12px"><button class="btn ghost" onclick="MOCK=null;closeModal()">Vazgeç</button><button class="btn" onclick="closeModal();mockNext()">Başla</button></div>`);
+}
+function mockNext(){if(!MOCK)return;const s=MOCK.steps[MOCK.i++];if(!s)return mockResult();s.run();}
+function mockLesson(k,queue){
+  RET_TAB='practice';
+  begin({kind:'mock',queue,noRetry:true,title:'Bölüm bitti',onFinish:acc=>{MOCK.sc[k]=acc;return `<button class="btn" style="margin:10px 0" onclick="mockNext()">${MOCK.i<MOCK.steps.length?'Sonraki: '+MOCK.steps[MOCK.i].name+' →':'Sonuçları gör →'}</button>`;}});
+}
+function mockWrite(kind){wrOpen(kind,null,{mock:true,onDone:mockNext});WR.onScore=b=>{MOCK.wr.push(b);};}
+function mockAbort(){if(!confirm('Deneme sınavından çıkılsın mı? İlerleme kaydedilmez.'))return;if(WR&&WR.timer)clearInterval(WR.timer);WR=null;MOCK=null;TAB='practice';PSUB='toefl';render();}
+function mockResult(){
+  const M=MOCK;MOCK.on=false;
+  const R=M.sc.R!=null?accBand(M.sc.R):null,Lb=M.sc.L!=null?accBand(M.sc.L):null;
+  const W=avgB([M.sc.W1!=null?accBand(M.sc.W1):null].concat(M.wr).filter(x=>x!=null));
+  const Sp=avgB([M.rep.length?repBand(M.rep.reduce((a,b)=>a+b,0)/M.rep.length):(M.sc.S!=null?accBand(M.sc.S):null)].concat(M.iv).filter(x=>x!=null));
+  const all=[R,Lb,W,Sp].filter(x=>x!=null);const O=avgB(all);
+  const D=acD();const h=D.mock||(D.mock=[]);h.push({t:Date.now(),mode:M.mode,R,L:Lb,W,S:Sp,O});if(h.length>20)h.shift();addXP(M.mode==='full'?40:20);save();
+  const weak=[['Reading',R],['Listening',Lb],['Writing',W],['Speaking',Sp]].filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1])[0];
+  const adv={Reading:'Okuma: akademik metinlerde soru tiplerine göre çalış (Pratik → Akademik laboratuvar).',Listening:'Dinleme: her gün bir ders ya da konuşma dinle, önce soruları değil ana fikri yakala.',Writing:'Yazma: e-posta ve tartışma görevlerinde "düzelt, tekrar gönder" döngüsünü kullan.',Speaking:'Konuşma: Listen and Repeat ile kalıpları, mülakatla akıcılığı çalış.'};
+  MOCK=null;
+  app.innerHTML=`<div class="lesson"><div class="lhead"><button class="x" onclick="TAB='practice';PSUB='toefl';render()">✕</button><div style="flex:1;font-weight:900">Deneme sonucu</div></div><div class="lbody">
+  <div class="wr-band big"><div><b>${O!=null?O.toFixed(1):'–'}</b><small>/ 6</small></div><div><span class="ac-tag">${O!=null?bandCefr(O):''}</span><div class="muted" style="font-weight:700;font-size:13px">Genel bant tahmini</div></div></div>
+  <div class="mk-grid">${[['📖','Reading',R],['🎧','Listening',Lb],['✍️','Writing',W],['🗣','Speaking',Sp]].map(([i,n,b])=>`<div class="mk-c"><span>${i}</span><b>${b!=null?b.toFixed(1):'–'}</b><small>${n}${b!=null?' · '+bandCefr(b):''}</small></div>`).join('')}</div>
+  ${weak?`<div class="card wr-tips"><h3>Şimdi neye çalışmalı?</h3><div>👉 ${esc(adv[weak[0]])}</div></div>`:''}
+  <div class="muted" style="font-weight:700;font-size:12px">Bu, uygulamanın kendi ölçütlerine dayanan yaklaşık bir tahmindir; resmî TOEFL puanı yerine geçmez. 2026 TOEFL'da bantlar 1–6 arasıdır (4 ≈ B2, 5 ≈ C1).</div>
+  </div><div class="lfoot"><button class="btn" onclick="TAB='practice';PSUB='toefl';render()">Bitti</button></div></div>`;
+  confetti();fanfare();
+}
+
+/* ---------- 7) Tekrar sistemine bağlama ---------- */
+LAB_DUE.push({store:'en',find:id=>{const m=/^lcr:(.+)$/.exec(id);return m?LCR.find(x=>x.id===m[1])||null:null;},ex:it=>lcrEx(it)});
+LAB_DUE.push({store:'en',find:id=>{const m=/^(cv|an|tk)(\d+):(\d+)$/.exec(id);if(!m)return null;const s=lsSet(m[1]+m[2]);return s&&s.qs[+m[3]]?[s,+m[3]]:null;},ex:([s,i])=>lsQ(s,i)});
+{const old=CAT_DRILL.listen;CAT_DRILL.listen=n=>{const f=acPick(LCR,x=>'lcr:'+x.id,Math.min(4,n)).map(x=>lcrEx(x));return (old?old(n-f.length):[]).concat(f);};}
+{const old=CAT_DRILL.pron;CAT_DRILL.pron=n=>{const set=rnd(REPEAT);const f=shuffle(set.s.map((_,i)=>i)).slice(0,3).map(i=>rpEx(set,i));return (old?old(n-f.length):[]).concat(f);};}
+
+/* ---------- 8) TOEFL merkezi ---------- */
+function toeflScreen(){
+  if(MOCK&&!L&&!WR)MOCK=null;/* yarıda bırakılmış deneme */
+  const D=acD(),st=D.st,P=D.pass,W=D.wr||{},H=D.mock||[];
+  const pc=k=>st[k]&&st[k].n?` · %${Math.round(st[k].ok/st[k].n*100)}`:'';
+  const t=(ic,title,sub,on)=>`<button class="tile" onclick="${on}"><span class="ic">${ic}</span><b>${title}</b><small>${sub}</small></button>`;
+  const seen=list=>list.filter(x=>P[x.id]).length;const wseen=list=>list.filter(x=>W[x.id]).length;
+  const best=list=>{const b=list.map(x=>(W[x.id]||{}).best||0).filter(Boolean);return b.length?' · en iyi '+Math.max(...b).toFixed(1):'';};
+  const last=H.slice(-5).reverse();
+  return `<button class="linkbtn" style="margin:0 0 6px;padding-left:0" onclick="PSUB='';render()">← Pratik</button><div class="h1">🎯 TOEFL 2026</div>
+  <p class="sub">Yeni TOEFL iBT'nin dört bölümündeki görevler. Yazma ve konuşmada metnin dilbilgisi servisiyle (internet) ve TOEFL ölçütleriyle değerlendirilir, 1–6 bant tahmini verilir.</p>
+  <div class="tiles"><button class="tile wide" onclick="mockStart('quick')"><span class="ic">⏱️</span><div><b>Hızlı deneme sınavı</b><br><small>~25 dk · dört bölüm · bant tahmini</small></div></button><button class="tile wide" onclick="mockStart('full')"><span class="ic">📝</span><div><b>Tam deneme sınavı</b><br><small>~60 dk · gerçek sınava yakın</small></div></button></div>
+  ${last.length?`<div class="card"><h3>Son denemeler</h3>${last.map(m=>`<div class="mk-row"><span>${new Date(m.t).toLocaleDateString('tr-TR')} · ${m.mode==='full'?'tam':'hızlı'}</span><b>${m.O!=null?m.O.toFixed(1):'–'}</b><small class="muted">R ${m.R??'–'} · L ${m.L??'–'} · W ${m.W??'–'} · S ${m.S??'–'}</small></div>`).join('')}</div>`:''}
+  <div class="tf-sec">📖 Reading</div><div class="tiles">${t('🧩','Complete the Words','C-test'+pc('ctw'),"acSession('ctw')")}${t('📧','Read in Daily Life',`${DAILY.length} metin`,'dlSession()')}${t('📚','Academic Passage',`${PASSAGES.length} metin`,"PSUB='lab';render()")}</div>
+  <div class="tf-sec">🎧 Listening</div><div class="tiles">${t('💬','Choose a Response',`${LCR.length} söz`+pc('lcr'),'lcrSession()')}${t('👥','Conversation',`${seen(CONVOS)}/${CONVOS.length} dinlendi`,"lsSession('conv')")}${t('📢','Announcement',`${seen(ANNOUNCE)}/${ANNOUNCE.length} dinlendi`,"lsSession('ann')")}${t('🎓','Academic Talk',`${seen(TALKS)}/${TALKS.length} dinlendi`,"lsSession('talk')")}</div>
+  <div class="tf-sec">✍️ Writing</div><div class="tiles">${t('🧱','Build a Sentence',`${BUILDS.length} cümle`,'bsSession()')}${t('📧','Write an Email',`${wseen(EMAILS)}/${EMAILS.length} yazıldı${best(EMAILS)}`,"wrOpen('email')")}${t('💬','Academic Discussion',`${wseen(DISCUSS)}/${DISCUSS.length} yazıldı${best(DISCUSS)}`,"wrOpen('disc')")}</div>
+  <div class="tf-sec">🗣 Speaking</div><div class="tiles">${t('🔁','Listen and Repeat',`${REPEAT.length} set`+pc('rep'),'rpSession()')}${t('🧑‍💼','Take an Interview',`${INTERVIEW.length} konu`+pc('iv'),'ivSession()')}</div>
+  <div class="card"><h3>Nasıl puanlanıyor?</h3><p style="margin:0">Yazma ve konuşmada altı ölçüte bakılır: görevin maddeleri, gelişim, düzen, doğruluk, çeşitlilik ve üslup. Dilbilgisi ve yazım hataları ücretsiz LanguageTool servisiyle bulunur; metnin yalnızca bu kontrol için gönderilir ve internet yoksa bu adım atlanır. Bulunan hatalar Hata teşhisi ekranına işlenir, oradan o konunun alıştırmalarına geçebilirsin. Bantlar yaklaşık tahmindir.</p></div>`;
+}
+{const _pHT=practiceHTML;practiceHTML=function(){
+  if(PSUB==='toefl')return toeflScreen();
+  const h=_pHT();if(PSUB)return h;
+  return h.replace('<div class="tiles">',`<div class="tiles"><button class="tile wide" onclick="PSUB='toefl';render()"><span class="ic">🎯</span><div><b>TOEFL 2026</b><br><small>Deneme sınavı · dinleme · konuşma · yazma (puanlı)</small></div></button>`);
+};}
+{const _acS4=acScreen;acScreen=function(){return _acS4().replace('<div style="font-weight:900;font-size:17px;margin:14px 0 8px">TOEFL 2026 görevleri</div>','<div style="font-weight:900;font-size:17px;margin:14px 0 8px">TOEFL 2026 görevleri <button class="linkbtn" onclick="PSUB=\'toefl\';render()">Tümü →</button></div>');};}
+
+(function(){const st=document.createElement('style');st.textContent=`
+.tf-sec{font-weight:900;font-size:17px;margin:16px 0 8px}
+.wr-band{display:flex;gap:14px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 16px}
+.wr-band>div:first-child b{font-size:40px;font-weight:900;color:var(--blue)}.wr-band>div:first-child small{font-weight:800;color:var(--muted);margin-left:2px}
+.wr-band.big>div:first-child b{font-size:54px}
+.wr-dl{font-weight:800;font-size:14px;margin-top:8px;color:var(--blue)}
+.wr-pt{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:center;font-weight:800;font-size:14px;margin:6px 0}
+.wr-tips div{font-weight:700;margin:4px 0}
+.wr-task ul{margin:6px 0 8px;padding-left:20px;font-weight:700}.wr-prof p,.wr-post p{margin:4px 0 10px;font-weight:600}
+.wr-post{border-left:4px solid var(--line);padding-left:10px}
+.wr-inp{min-height:240px;font-size:16px;line-height:1.5}
+.wr-cnt{display:flex;justify-content:space-between;font-weight:800;font-size:13px;color:var(--muted);margin-top:4px}
+.wr-tm{font-variant-numeric:tabular-nums}.wr-tm.late{color:var(--red)}
+.wr-txt{font-size:16px;line-height:1.7;overflow-wrap:anywhere}
+.wr-e{border-radius:4px;padding:0 1px;cursor:pointer;background:rgba(255,75,75,.16);border-bottom:2px solid var(--red)}
+.wr-spell{background:rgba(255,200,0,.2);border-color:var(--gold)}.wr-punct,.wr-style{background:rgba(28,176,246,.12);border-color:var(--blue)}
+.wr-leg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:12px;font-weight:800}.wr-leg span{padding:2px 6px}
+.wr-tipbox{margin-top:10px;background:var(--soft);border:2px solid var(--line);border-radius:12px;padding:10px;font-weight:600}
+.wr-rep{font:inherit;color:inherit;cursor:pointer;display:inline-block;margin:2px 4px 2px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 6px}
+.wr-model{font-weight:600;line-height:1.6;margin:8px 0}.wr-model u{text-decoration-color:var(--green);text-decoration-thickness:2px}
+.ls-pl{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin:6px 0 10px}.ls-pl.sm{flex-direction:row;align-items:center}.ls-pl.sm .btn{width:auto;flex:none}
+.ls-bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;flex:1}.ls-bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.ls-pl small{font-weight:800;color:var(--muted)}.ls-who{display:flex;gap:10px;flex-wrap:wrap;font-weight:800}
+.ls-tr{margin-top:8px;font-weight:600}.ls-tr summary{font-weight:800;cursor:pointer}.ls-tr div{margin-top:6px;line-height:1.55}
+.lcr-play{display:flex;gap:10px;justify-content:center;margin:4px 0 14px}.sp.big{width:72px;height:72px;font-size:30px}
+.iv-who{display:flex;gap:12px;align-items:flex-start;font-weight:700}.iv-who>span{font-size:42px}.iv-q{margin-top:6px;font-weight:800}
+.iv-tm{text-align:center;font-weight:900;color:var(--muted)}.iv-heard{min-height:60px;text-align:left}
+.mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.mk-c{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.mk-c span{font-size:24px}.mk-c b{display:block;font-size:28px;font-weight:900}.mk-c small{font-weight:800;color:var(--muted)}
+.mk-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}.mk-row b{margin-left:auto;font-size:18px}.mk-row small{flex-basis:100%}`;document.head.appendChild(st);})();
 
 /* ===================== Ünite yolu v2 (Duolingo tarzı) =====================
    Her ünite: Kelimeler 1..n → Bağlamda → Dilbilgisi → Cümleler → Dinleme → Hikâye
@@ -6590,6 +7722,8 @@ function pathReviewSession(n){
   const q=variedSession(items);const usage={};q.forEach(e=>usage[e.type]=(usage[e.type]||0)+1);
   enforceQuota(q,4,2,{},usage);
   const W=mine.filter(x=>x.kind==='w');if(W.length>=5)q.splice(Math.floor(q.length/2),0,mkPairs(pick(W,5),'listenMatch'));
+  /* laboratuvarda zamanı gelen en fazla 2 öğe */
+  if(typeof labDueEx==='function')labDueEx(2).forEach(e=>q.splice(2+Math.floor(Math.random()*Math.max(1,q.length-2)),0,e));
   return q;
 }
 
@@ -6654,6 +7788,10 @@ tapNode=function(key){
 };
 
 if(!L&&!STORY&&TAB==='home'){render();scrollCur();}
+
+/* bütün modüller yüklendi: ilk ekran engine sonunda, sarmalayıcılardan önce çizilmişti; şimdi tam hâliyle yeniden çiz */
+try{if(!L&&!STORY&&TAB==="home"){render();scrollCur();}}catch(e){console.warn("ilk çizim",e);}
+window.__BUILD_OK=1;/* test: betiğin sonuna kadar çalıştı */
 </script>
 </body>
 </html>
